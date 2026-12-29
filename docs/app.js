@@ -181,7 +181,19 @@ function renderGrades() {
   });
 }
 
+// Replace with your real Razorpay / Lemon Squeezy / Gumroad payment page URL before taking paid orders.
+const PAYMENT_LINK_URL = "";
+
 const DEMOS = [
+  {
+    name: "60 fps Launch Film",
+    meta: "12.0 s · 1920×1080 · 60 fps",
+    src: "./media/demo-slab-60fps.mp4",
+    poster: "./media/poster-slab.jpg",
+    landscape: true,
+    desc: "Pure-code S LAB-style promo: kinetic hook, frosted prompt bar, 3-card deck deal, live Portra 400 wipe, obsidian stats.",
+    prompt: "Create a 12s 1920x1080 60fps ReelPress launch film: kinetic hook, frosted prompt bar, 3 tilted pipeline cards with real RMS waveform, live Portra 400 vs Flat Log wipe, obsidian stats drop, crisp end hold."
+  },
   {
     name: "Cinetic v5 Master",
     meta: "52.5 s · All Skills Fused",
@@ -230,7 +242,7 @@ if (demosGrid) {
     const card = document.createElement("article");
     card.className = "demo-card";
     card.innerHTML = `
-      <div class="demo-video-wrap">
+      <div class="demo-video-wrap${d.landscape ? " landscape" : ""}">
         <video src="${esc(d.src)}" ${d.poster ? `poster="${esc(d.poster)}"` : ""} controls playsinline preload="metadata"></video>
       </div>
       <div class="demo-body">
@@ -253,6 +265,177 @@ if (copySetupBtn) {
     copyText("git clone https://github.com/umeshchandra0980/reelpress-video-skills.git && cd reelpress-video-skills && bash scripts/setup-external-skills.sh", "Copied install command");
   });
 }
+
+// ---- Prompt Customizer (original ReelPress templates) ----
+const cStyle = document.getElementById("c-style");
+const cCaption = document.getElementById("c-caption");
+const cGrade = document.getElementById("c-grade");
+const cAspect = document.getElementById("c-aspect");
+const cFps = document.getElementById("c-fps");
+const cTopic = document.getElementById("c-topic");
+const cPreview = document.getElementById("c-preview");
+const jStyle = document.getElementById("j-style");
+
+function populateSelect(el, list, labelFn) {
+  if (!el) return;
+  el.innerHTML = list.map((item) => `<option value="${esc(item.id)}">${esc(labelFn(item))}</option>`).join("");
+}
+
+populateSelect(cStyle, STYLES, (s) => `${s.name} (${s.category})`);
+populateSelect(cCaption, CAPTIONS, (c) => `${c.name} — ${c.fonts}`);
+populateSelect(cGrade, GRADES, (g) => g.name);
+
+function getSelectedCustomizer() {
+  const s = STYLES.find((x) => x.id === cStyle?.value) || STYLES[0];
+  const c = CAPTIONS.find((x) => x.id === cCaption?.value) || CAPTIONS[0];
+  const g = GRADES.find((x) => x.id === cGrade?.value) || GRADES[0];
+  return { s, c, g, aspect: cAspect?.value || "9:16 (1080×1920)", fps: cFps?.value || "60 fps", topic: (cTopic?.value || "raw.mp4").trim() };
+}
+
+function updateCustomizer() {
+  if (!cPreview) return;
+  const { s, c, g, aspect, fps, topic } = getSelectedCustomizer();
+  const text = `Edit "${topic}" using ReelPress (${aspect}, ${fps}):
+- Style: ${s.name} (${s.category}) · Palette ${s.palette.join(", ")} · Fonts ${s.fonts.join(" / ")}
+- Captions: ${c.name} (${c.fonts}) — zero grey boxes, zero smiling emojis
+- Color Grade: ${g.name} (-vf "${g.ffmpeg}")
+- Pipeline: measure.mjs → local faster-whisper → real CC photos / Lucide SVGs → CC0 SFX → -14 LUFS mastering`;
+  cPreview.textContent = text;
+  if (jStyle) jStyle.value = `${s.name} · ${c.name} · ${g.name}`;
+}
+
+[cStyle, cCaption, cGrade, cAspect, cFps, cTopic].forEach((el) => {
+  if (el) el.addEventListener("input", updateCustomizer);
+  if (el) el.addEventListener("change", updateCustomizer);
+});
+document.getElementById("c-copy-prompt")?.addEventListener("click", () => {
+  copyText(cPreview.textContent, "Copied custom prompt");
+});
+document.getElementById("c-copy-ff")?.addEventListener("click", () => {
+  const { g } = getSelectedCustomizer();
+  copyText(`-vf "${g.ffmpeg}"`, `Copied ${g.name} filter`);
+});
+updateCustomizer();
+
+// ---- Option 1 Preview Request Queue (Vercel /api/request-job + localStorage fallback) ----
+const QUEUE_KEY = "reelpress_queue_v1";
+const USED_KEY = "reelpress_free_used_emails_v1";
+const jobForm = document.getElementById("job-form");
+const jobStatus = document.getElementById("j-status");
+const queueList = document.getElementById("queue-list");
+const qCount = document.getElementById("q-count");
+
+function loadJson(key, fallback) {
+  try { return JSON.parse(localStorage.getItem(key) || JSON.stringify(fallback)); } catch { return fallback; }
+}
+function saveJson(key, val) {
+  try { localStorage.setItem(key, JSON.stringify(val)); } catch {}
+}
+
+function renderQueue() {
+  if (!queueList || !qCount) return;
+  const jobs = loadJson(QUEUE_KEY, []);
+  qCount.textContent = String(jobs.length);
+  if (!jobs.length) {
+    queueList.innerHTML = `<div class="q-item"><p style="color:var(--muted)">No preview requests yet. Submit the form to test the 1-free-preview queue.</p></div>`;
+    return;
+  }
+  queueList.innerHTML = jobs.slice(0, 8).map((j) => `
+    <div class="q-item">
+      <div class="q-top"><span>${esc(j.id)}</span><span>${esc(j.status)}</span></div>
+      <div><strong>${esc(j.email)}</strong> · ${esc(j.language)}</div>
+      <div style="color:var(--muted);font-size:12px">${esc(j.style_id)} · ${esc(j.caption_id)} · ${esc(j.grade_id)}</div>
+    </div>
+  `).join("");
+}
+
+jobForm?.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const email = (document.getElementById("j-email").value || "").trim().toLowerCase();
+  const footageUrl = (document.getElementById("j-url").value || "").trim();
+  const language = document.getElementById("j-lang").value;
+  const notes = (document.getElementById("j-notes").value || "").trim();
+  const { s, c, g } = getSelectedCustomizer();
+
+  const used = loadJson(USED_KEY, []);
+  if (used.includes(email)) {
+    const payMsg = PAYMENT_LINK_URL
+      ? ` Free preview already used for ${email}. Unlock full 1080p: ${PAYMENT_LINK_URL}`
+      : ` Free preview already used for ${email}. Connect PAYMENT_LINK_URL (Razorpay/Gumroad) to unlock full 1080p renders (₹299 / $5).`;
+    jobStatus.className = "job-status err";
+    jobStatus.textContent = payMsg;
+    return;
+  }
+
+  const payload = { email, footageUrl, styleId: s.id, captionId: c.id, gradeId: g.id, language, tier: "free-preview", notes };
+  let ticket = null;
+  let viaApi = false;
+
+  try {
+    const resp = await fetch("/api/request-job", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    if (resp.status === 409) {
+      const data = await resp.json();
+      used.push(email);
+      saveJson(USED_KEY, used);
+      jobStatus.className = "job-status err";
+      jobStatus.textContent = data.error || "Free preview already used for this email.";
+      return;
+    }
+    if (resp.ok) {
+      const data = await resp.json();
+      ticket = data.job;
+      viaApi = Boolean(data.persisted);
+    }
+  } catch {
+    // Static GitHub Pages or localhost fallback
+  }
+
+  if (!ticket) {
+    ticket = {
+      id: `rp_${Date.now().toString(36)}`,
+      email,
+      footage_url: footageUrl || null,
+      style_id: s.id,
+      caption_id: c.id,
+      grade_id: g.id,
+      language,
+      tier: "free-preview",
+      status: "queued-local-demo",
+      notes: notes || null,
+      created_at: new Date().toISOString(),
+    };
+  }
+
+  const jobs = loadJson(QUEUE_KEY, []);
+  jobs.unshift(ticket);
+  saveJson(QUEUE_KEY, jobs);
+  used.push(email);
+  saveJson(USED_KEY, used);
+  renderQueue();
+
+  jobStatus.className = "job-status ok";
+  jobStatus.textContent = viaApi
+    ? `Queued ${ticket.id} in Supabase! Your 1 free watermarked preview is logged.`
+    : `Demo ticket ${ticket.id} queued in browser storage (deploy to Vercel + Supabase for live server enforcement).`;
+  showToast("Preview queued");
+});
+
+document.getElementById("q-export")?.addEventListener("click", () => {
+  const jobs = loadJson(QUEUE_KEY, []);
+  const blob = new Blob([JSON.stringify(jobs, null, 2)], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "reelpress-render-queue.json";
+  a.click();
+  URL.revokeObjectURL(a.href);
+  showToast("Exported queue JSON");
+});
+
+renderQueue();
 
 searchInput.addEventListener("input", renderStyles);
 renderTabs();
