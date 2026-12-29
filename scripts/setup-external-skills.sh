@@ -24,5 +24,6 @@ clone_one "ghost-editor"            "MIT"        "https://github.com/kurbaitaev/
 clone_one "video-remake"            "MIT"        "https://github.com/openfilm/video-remake.git"
 clone_one "easyedit"                "MIT"        "https://github.com/blixvip/easyedit.git"
 clone_one "GenMotion"               "MIT"        "https://github.com/blixvip/GenMotion.git"
+clone_one "MotionClone"             "MIT"        "https://github.com/blixvip/MotionClone.git"
 
 echo "Done. All MIT/Apache-2.0 companion skills are ready in $TARGET_DIR"
