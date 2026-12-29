@@ -14,6 +14,7 @@ This repository includes original ReelPress files (MIT License) alongside the fo
 - [kurbaitaev/ghost-editor](https://github.com/kurbaitaev/ghost-editor) — **MIT**
 - [openfilm/video-remake](https://github.com/openfilm/video-remake) — **MIT**
 - [blixvip/easyedit](https://github.com/blixvip/easyedit) — **MIT** (captioned speech + beat-cut fan-edit workflow built on HyperFrames; users remain responsible for rights to footage & music)
+- [blixvip/GenMotion](https://github.com/blixvip/GenMotion) — **MIT** (zero-dependency local motion-graphics studio + storyboard UI + WebCodecs MP4 export, BYOK)
 
 ## Excluded Works
 No files from `OpenMontageInc/OpenMontage` (`AGPL-3.0`) or `lemomo-ai/lemo-opuscar` (`CC BY-NC 4.0` docs) are included in this repository.
