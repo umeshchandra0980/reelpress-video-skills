@@ -218,7 +218,7 @@ h2 {
 .mini-card code { display: block; font-size: 11px; line-height: 1.45; overflow-wrap: anywhere; word-break: break-word; padding: 8px; }
 .mini-meta { font-family: "JetBrains Mono", monospace; font-size: 11px; color: var(--accent); }
 
-.demos-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; }
+.demos-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 16px; }
 .demo-card {
   background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
   overflow: hidden; display: flex; flex-direction: column;

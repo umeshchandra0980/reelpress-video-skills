@@ -183,6 +183,14 @@ function renderGrades() {
 
 const DEMOS = [
   {
+    name: "Cinetic v5 Master",
+    meta: "52.5 s · All Skills Fused",
+    src: "./media/demo-v5.mp4",
+    poster: "./media/poster-v5.jpg",
+    desc: "Seam-aperture opener, live 64-bar RMS waveform, 5-band Swiss wipe, Hold-the-Edge crimson wipe, SVG 01→04 flow map.",
+    prompt: "Edit raw.mp4 using ReelPress + cinetic v5: DAY 01 seam opener, real RMS waveform bar, per-letter stagger, 5 Swiss moving bands, Hold-the-Edge crimson wipe, SVG 01→04 connector, Portra 400, -14 LUFS."
+  },
+  {
     name: "Kinetic Doc + Light Table",
     meta: "52.5 s · Portra 400",
     src: "./media/demo-v4.mp4",
