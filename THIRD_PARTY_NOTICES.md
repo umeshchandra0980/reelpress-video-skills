@@ -1,0 +1,18 @@
+# Third-Party Notices & Attributions
+
+This repository includes original ReelPress files (MIT License) alongside the following verified permissive components:
+
+1. **`scripts/measure.mjs`** — Derived from [openfilm/video-remake](https://github.com/openfilm/video-remake) (**MIT License**), extended with an `ffmpeg -i` fallback when `ffprobe` is absent.
+2. **`sfx/cc0-*.wav`** — Public domain (**CC0**) sound effects sourced via [kurbaitaev/ghost-editor](https://github.com/kurbaitaev/ghost-editor) (**MIT License**).
+
+## Companion External Repositories (Installed via `scripts/setup-external-skills.*`, Not Vendored)
+- [Vincentwei1021/video-shotcraft](https://github.com/Vincentwei1021/video-shotcraft) — **Apache-2.0**
+- [Leonxlnx/cinetic](https://github.com/Leonxlnx/cinetic) — **MIT**
+- [doorlessai/explainer-video](https://github.com/doorlessai/explainer-video) — **MIT**
+- [doorlessai/stickman-video-director](https://github.com/doorlessai/stickman-video-director) — **MIT**
+- [tt-a1i/archify](https://github.com/tt-a1i/archify) — **Apache-2.0**
+- [kurbaitaev/ghost-editor](https://github.com/kurbaitaev/ghost-editor) — **MIT**
+- [openfilm/video-remake](https://github.com/openfilm/video-remake) — **MIT**
+
+## Excluded Works
+No files from `OpenMontageInc/OpenMontage` (`AGPL-3.0`) or `lemomo-ai/lemo-opuscar` (`CC BY-NC 4.0` docs) are included in this repository.

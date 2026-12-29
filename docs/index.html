@@ -1,0 +1,268 @@
+﻿<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>ReelPress â€” Editorial Reels From One Prompt</title>
+  <meta name="description" content="A drop-in video editing skill pack for Claude Code, Codex, Cursor, and Antigravity. Zero render credits, zero smiling emojis, real photography, film color grading, CC0 sound design." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700;800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <header class="nav">
+    <div class="container nav-inner">
+      <a href="#top" class="brand">REEL<span>PRESS</span></a>
+      <nav class="nav-links">
+        <a href="#demos">Demos</a>
+        <a href="#styles">Styles</a>
+        <a href="#ecosystem">Skills</a>
+        <a href="#pricing">Pricing</a>
+      </nav>
+      <a href="https://github.com/umeshchandra0980/reelpress-video-skills" target="_blank" rel="noopener" class="btn btn-dark btn-sm">GitHub Repo</a>
+    </div>
+  </header>
+
+  <main id="top">
+    <section class="hero">
+      <div class="container hero-grid">
+        <div class="hero-copy">
+          <p class="kicker">SKILL PACK v1.1 Â· FOR CLAUDE CODE Â· CODEX Â· CURSOR Â· ANTIGRAVITY</p>
+          <h1>Editorial reels from one&nbsp;prompt.</h1>
+          <p class="lead">
+            Drop the ZIP into your agent, give it one raw talking-head video, and get a clean vertical 9:16 reel with word-synced captions, real archival photos, film color grading, and mastered <code>-14 LUFS</code> sound. Zero smiling emojis. Zero render credits.
+          </p>
+          <div class="hero-actions">
+            <a href="#demos" class="btn btn-accent">Watch 4 real demos</a>
+            <a href="https://github.com/umeshchandra0980/reelpress-video-skills" target="_blank" rel="noopener" class="btn btn-outline">Open on GitHub</a>
+          </div>
+          <div class="trust-row">
+            <span><strong>4</strong> rendered demos</span>
+            <span><strong>24</strong> editorial styles</span>
+            <span><strong>8</strong> caption packs</span>
+            <span><strong>12</strong> film color grades</span>
+            <span><strong>MIT / Apache-2.0</strong></span>
+          </div>
+        </div>
+
+        <div class="hero-phone" id="demo">
+          <div class="phone-frame">
+            <video src="./media/demo-v4.mp4" controls playsinline preload="metadata" poster="./media/storyboard.jpg"></video>
+          </div>
+          <div class="phone-caption">
+            <span>REAL OUTPUT Â· 52.5 s Â· 1080 Ã— 1920</span>
+            <span class="dot-red">PORTRA 400 + SWISS + LIGHT TABLE</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="install-strip">
+      <div class="container install-grid">
+        <div class="install-step">
+          <span class="step-num">01</span>
+          <h3>Unzip in 10 seconds</h3>
+          <p>Drop <code>ReelPress-Skill-v1.1.zip</code> into your agent's skills folder or project root.</p>
+        </div>
+        <div class="install-step">
+          <span class="step-num">02</span>
+          <h3>Hand it raw footage</h3>
+          <p>Runs <code>measure.mjs</code>, local <code>faster-whisper</code>, and OpenCV face tracking â€” zero paid API needed.</p>
+        </div>
+        <div class="install-step">
+          <span class="step-num">03</span>
+          <h3>Render your 9:16 MP4</h3>
+          <p>Outputs a layered HyperFrames project plus a finished, loudness-normalized vertical reel.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="section section-alt" id="demos">
+      <div class="container">
+        <div class="section-head">
+          <p class="kicker">REAL OUTPUTS Â· NO MOCKUPS Â· 1080 Ã— 1920</p>
+          <h2>Four distinct reels rendered from the same raw footage.</h2>
+          <p class="sub">Inspired by Prompt Motion's proof-first gallery â€” every card plays an actual local HyperFrames render with CC0 SFX and <code>-14 LUFS</code> audio.</p>
+        </div>
+        <div class="demos-grid" id="demos-grid"></div>
+      </div>
+    </section>
+
+    <section class="section" id="styles">
+      <div class="container">
+        <div class="section-head">
+          <p class="kicker">CURATED DESIGN SYSTEMS Â· 24 STYLES + 8 CAPTION PACKS + 12 GRADES</p>
+          <h2>Twenty-four editorial looks. Zero template slop.</h2>
+          <p class="sub">Filter by category, search by vibe, and copy the exact one-line prompt straight into your agent.</p>
+        </div>
+
+        <div class="filter-bar">
+          <div class="filter-tabs" id="filter-tabs"></div>
+          <input type="search" id="style-search" class="style-search" placeholder="Search styles (e.g. swiss, luxury, saas, paper)..." />
+        </div>
+
+        <div class="styles-grid" id="styles-grid"></div>
+
+        <div class="sub-section" id="captions">
+          <p class="kicker">8 CAPTION SYSTEMS</p>
+          <h3>Word-level micro-typography â€” zero ugly grey boxes</h3>
+          <div class="captions-grid" id="captions-grid"></div>
+        </div>
+
+        <div class="sub-section" id="grades">
+          <p class="kicker">12 ZERO-GPU FILM GRADES</p>
+          <h3>Instant FFmpeg color grading + <code>.cube</code> 3D LUTs</h3>
+          <div class="grades-grid" id="grades-grid"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section section-alt" id="ecosystem">
+      <div class="container">
+        <div class="section-head">
+          <p class="kicker">VERIFIED OPEN-SOURCE ECOSYSTEM Â· MIT &amp; APACHE-2.0</p>
+          <h2>Paired with 5 top open-source video skill repos.</h2>
+          <p class="sub">Not illegally repackaged â€” installed cleanly via one script with full upstream attribution. No <code>AGPL-3.0</code> or <code>CC BY-NC</code> files bundled.</p>
+        </div>
+        <div class="eco-grid">
+          <article class="box-card">
+            <span class="box-tag">APACHE-2.0 Â· 29.7Kâ˜…</span>
+            <h3>video-shotcraft</h3>
+            <p>124 shot recipe cards, beat sync, sound design &amp; Motion Workbench for cinematic product promos.</p>
+            <a class="eco-link" href="https://github.com/Vincentwei1021/video-shotcraft" target="_blank" rel="noopener">View on GitHub â†’</a>
+          </article>
+          <article class="box-card">
+            <span class="box-tag">MIT Â· 15.4Kâ˜…</span>
+            <h3>cinetic</h3>
+            <p>Cinematic launch films, kinetic typography studies, waveform phrasing tool &amp; pacing review.</p>
+            <a class="eco-link" href="https://github.com/Leonxlnx/cinetic" target="_blank" rel="noopener">View on GitHub â†’</a>
+          </article>
+          <article class="box-card">
+            <span class="box-tag">MIT Â· 7.6Kâ˜…</span>
+            <h3>explainer-video</h3>
+            <p>134 Three.js &amp; Canvas visual styles (Vox, Kurzgesagt, Fern, 3Blue1Brown) at $0 AI video cost.</p>
+            <a class="eco-link" href="https://github.com/doorlessai/explainer-video" target="_blank" rel="noopener">View on GitHub â†’</a>
+          </article>
+          <article class="box-card">
+            <span class="box-tag">MIT Â· 15.3Kâ˜…</span>
+            <h3>stickman-video-director</h3>
+            <p>Script-to-stickman animation skill for faceless YouTube Shorts &amp; TikTok (20+ styles + SFX).</p>
+            <a class="eco-link" href="https://github.com/doorlessai/stickman-video-director" target="_blank" rel="noopener">View on GitHub â†’</a>
+          </article>
+          <article class="box-card">
+            <span class="box-tag">APACHE-2.0 Â· 115Kâ˜…</span>
+            <h3>archify</h3>
+            <p>Interactive system diagrams, 10 diagram types, Story video walkthroughs &amp; PR explainers.</p>
+            <a class="eco-link" href="https://github.com/tt-a1i/archify" target="_blank" rel="noopener">View on GitHub â†’</a>
+          </article>
+          <article class="box-card">
+            <span class="box-tag">ONE-COMMAND SETUP</span>
+            <h3>Install all 5 cleanly</h3>
+            <p>Run <code>.\scripts\setup-external-skills.ps1</code> (Windows) or <code>bash scripts/setup-external-skills.sh</code>.</p>
+            <button class="copy-btn" type="button" id="copy-setup-btn">Copy install command</button>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="inside">
+      <div class="container">
+        <div class="section-head">
+          <p class="kicker">WHAT'S IN THE ZIP</p>
+          <h2>Built like a real post-production pipeline.</h2>
+        </div>
+
+        <div class="box-grid">
+          <div class="box-card">
+            <span class="box-tag">MEASURE</span>
+            <h3>Frame-accurate cut & peak engine</h3>
+            <p>MIT <code>measure.mjs</code> (with built-in <code>ffmpeg</code> fallback) reads every cut, camera move, voice window, audio peak, and LUFS loudness before any edit starts.</p>
+          </div>
+          <div class="box-card">
+            <span class="box-tag">SUBTITLES</span>
+            <h3>Local Whisper + face tracking</h3>
+            <p>Offline <code>faster-whisper</code> word-level timings paired with OpenCV <code>9:16</code> face centering so speakers never get cropped out of frame.</p>
+          </div>
+          <div class="box-card">
+            <span class="box-tag">REAL ASSETS</span>
+            <h3>Photos & crisp Lucide icons only</h3>
+            <p><code>fetch_assets.mjs</code> pulls real CC photography (Openverse / Wikimedia / Pexels) and monochrome SVG icons â€” never smiling Unicode emojis or cheap AI clipart.</p>
+          </div>
+          <div class="box-card">
+            <span class="box-tag">COLOR</span>
+            <h3>Zero-GPU film color grading</h3>
+            <p>12 skin-safe FFmpeg presets (<code>Clean Natural</code>, <code>Portra 400</code>, <code>Editorial Crisp</code>, <code>Vision3 500T</code>, <code>B&amp;W Archive</code>, <code>Golden Hour</code>, and more) plus full <code>.cube</code> 3D LUT support.</p>
+          </div>
+          <div class="box-card">
+            <span class="box-tag">SOUND</span>
+            <h3>8 CC0 SFX + mastered loudness</h3>
+            <p>Includes paper flips, reverse whoosh, deep boom, swells, and risers â€” mastered cleanly to <code>-14 LUFS / -1.0 dBTP</code> so dialogue never clips.</p>
+          </div>
+          <div class="box-card">
+            <span class="box-tag">RENDER</span>
+            <h3>HyperFrames HTML-to-MP4</h3>
+            <p>Every caption, card, red tape strip, and underline renders cleanly in code with real Google Fonts â€” editable, repeatable, and credit-free.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="pricing">
+      <div class="container pricing-wrap">
+        <div class="price-card">
+          <p class="kicker">ONE PAYMENT Â· NO SUBSCRIPTION</p>
+          <h2>ReelPress Studio Pack v1.1</h2>
+          <div class="price-row">
+            <span class="price">$19</span>
+            <span class="price-note">one-time Â· ~â‚¹1,599</span>
+          </div>
+          <ul class="price-list">
+            <li>24 curated editorial, white-paper, SaaS &amp; cinematic styles</li>
+            <li>8 micro-typography caption systems (zero grey boxes)</li>
+            <li>Working Python + Node.js pipeline scripts</li>
+            <li>Zero-key Openverse/Wikimedia + Lucide asset fetcher</li>
+            <li>12 zero-GPU film color grading presets + <code>.cube</code> LUT guide</li>
+            <li>8 CC0 sound effects included</li>
+            <li>Local <code>measure.mjs</code> + HyperFrames build script</li>
+          </ul>
+          <a href="https://github.com/umeshchandra0980/reelpress-video-skills/archive/refs/heads/main.zip" class="btn btn-accent btn-full" id="buy-btn">Download Repo Pack (.zip)</a>
+          <p class="fine-print">Replace this link with your Gumroad, Lemon Squeezy, or Razorpay checkout URL before launching publicly.</p>
+        </div>
+
+        <div class="faq">
+          <p class="kicker">HONEST FAQ</p>
+          <h3>What you should know first</h3>
+          <details open>
+            <summary>Does this include an AI API key or cloud server?</summary>
+            <p>No. You run it inside your own agent (Claude Code, Codex, Cursor, Antigravity) using local tools â€” zero recurring bills and no vendor lock-in.</p>
+          </details>
+          <details>
+            <summary>What needs to be installed on my computer?</summary>
+            <p>Node.js 20+, Python 3.10+ (<code>faster-whisper</code>, <code>opencv-python</code>), <code>ffmpeg</code>, and Chrome/Chromium for HyperFrames rendering.</p>
+          </details>
+          <details>
+            <summary>Can I swap the stock photo source?</summary>
+            <p>Yes. Openverse and Wikimedia work with zero keys; pass <code>PEXELS_API_KEY</code> to pull modern portrait stock from Pexels.</p>
+          </details>
+          <details>
+            <summary>Are there any non-commercial or AGPL files inside?</summary>
+            <p>No. The packaged ZIP contains only original files and MIT/CC0 components (see <code>THIRD_PARTY_NOTICES.md</code> inside the pack).</p>
+          </details>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <span><strong>REELPRESS</strong> Â· Built on open editorial workflows</span>
+      <span>Zero render credits Â· Local-first</span>
+    </div>
+  </footer>
+
+  <div class="toast" id="toast">Prompt copied</div>
+  <script src="./app.js"></script>
+</body>
+</html>
+

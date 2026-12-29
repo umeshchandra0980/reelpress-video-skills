@@ -1,0 +1,253 @@
+const STYLES = [
+  { id: "kinetic-doc", category: "Editorial", name: "Kinetic Doc", palette: ["#0A0A0A", "#F4F3EF", "#D63A2F", "#E6E1D6"], fonts: ["Inter", "Oswald", "Playfair Display"], grade: "Clean Natural", bestFor: "Personal stories, founder logs, talking-head essays", prompt: "Edit raw.mp4 using ReelPress in Kinetic Doc style: chest captions, bold Oswald punch words, red name wipe card, 3 warm-paper turn pages, CC0 SFX, -14 LUFS." },
+  { id: "swiss-grid", category: "White / Paper", name: "Swiss Grid", palette: ["#EAE9E5", "#FFFFFF", "#111111", "#E30613"], fonts: ["Inter", "JetBrains Mono"], grade: "Editorial Crisp", bestFor: "Breakdowns, numbered lessons, tech & design reels", prompt: "Edit raw.mp4 using ReelPress in Swiss Grid style: 6-column modular white grid, flush-left Inter type, giant chapter numerals, single #E30613 accent." },
+  { id: "archive-lighttable", category: "White / Paper", name: "Archive Light Table", palette: ["#F4F6F8", "#FFFFFF", "#111111", "#E30613"], fonts: ["Inter", "JetBrains Mono", "Oswald"], grade: "B&W Archive Inserts", bestFor: "Case studies, histories, real-photo contact sheets", prompt: "Edit raw.mp4 using ReelPress in Archive Light Table style: cool backlit contact sheet, crop corners, real Openverse B&W photo prints, Lucide SVG icons." },
+  { id: "clean-editorial", category: "White / Paper", name: "Clean Editorial", palette: ["#F5F5F7", "#FFFFFF", "#111111", "#2563EB"], fonts: ["Inter", "JetBrains Mono"], grade: "Editorial Crisp", bestFor: "App demos, tutorials, crisp studio walkthroughs", prompt: "Edit raw.mp4 using ReelPress in Clean Editorial style: airy off-white framing, crisp labels, subtle zooms, zero visual clutter." },
+  { id: "paper-manifesto", category: "White / Paper", name: "Paper Manifesto", palette: ["#EFECE4", "#E6E1D6", "#111111", "#D63A2F"], fonts: ["Playfair Display", "Inter", "JetBrains Mono"], grade: "Portra 400", bestFor: "Quotes, reflections, mindset & book insights", prompt: "Edit raw.mp4 using ReelPress in Paper Manifesto style: warm archival paper pages, Playfair italic payoff, Portra 400 grade, ducked piano bed." },
+  { id: "portra-film", category: "Cinematic", name: "Portra 400 Film", palette: ["#161412", "#F4EFE6", "#D97757", "#8C857A"], fonts: ["Inter", "Oswald"], grade: "Portra 400", bestFor: "Lifestyle reels, fitness journeys, warm talking heads", prompt: "Edit raw.mp4 using ReelPress with Portra 400 warm skin-safe color grade, subtle vignette, CC0 SFX, and -14 LUFS audio normalization." },
+  { id: "quiet-luxury", category: "Cinematic", name: "Quiet Luxury", palette: ["#F2EFE9", "#DDD5C8", "#2B2622", "#8C7B6B"], fonts: ["Playfair Display", "Inter"], grade: "Muted Neutral", bestFor: "Fashion, interiors, premium lifestyle & hospitality", prompt: "Edit raw.mp4 using ReelPress in Quiet Luxury style: slow 2-4s breathing cuts, muted warm earth grade, tiny corner serif titles, ample negative space." },
+  { id: "magazine-lookbook", category: "Editorial", name: "Magazine Lookbook", palette: ["#FAF8F4", "#181715", "#C84B31", "#CFCAC0"], fonts: ["Playfair Display", "Inter", "JetBrains Mono"], grade: "Editorial Crisp", bestFor: "Brand stories, product drops, visual essays", prompt: "Edit raw.mp4 using ReelPress in Magazine Lookbook style: asymmetric print layout, overlapping real photo frames, editorial headlines and pull-quotes." },
+  { id: "found-footage-doc", category: "Editorial", name: "Found Footage Doc", palette: ["#0E1012", "#E6E4DC", "#FF3B30", "#6B7280"], fonts: ["JetBrains Mono", "Inter"], grade: "Vision3 500T", bestFor: "Mini-docs, behind-the-scenes, late-night storytelling", prompt: "Edit raw.mp4 using ReelPress in Found Footage Doc style: crisp timestamp/location tags, subtle viewfinder hairlines, raw voice + ambient room SFX." },
+  { id: "newspaper-frontpage", category: "White / Paper", name: "Newspaper Front Page", palette: ["#F1ECE1", "#1B1A18", "#9E2A2B", "#D8D1C2"], fonts: ["Playfair Display", "JetBrains Mono", "Inter"], grade: "B&W Archive Inserts", bestFor: "Commentary, news recaps, book/article breakdowns", prompt: "Edit raw.mp4 using ReelPress in Newspaper Front Page style: cream newsprint columns, ruled headlines, real B&W cutout photos, crimson marker underlines." },
+  { id: "polaroid-memory", category: "White / Paper", name: "Polaroid Memory Wall", palette: ["#F4F1EA", "#FFFFFF", "#22201E", "#D63A2F"], fonts: ["Inter", "Playfair Display"], grade: "Portra 400", bestFor: "Travel recaps, year-in-review, personal milestones", prompt: "Edit raw.mp4 using ReelPress in Polaroid Memory Wall style: white instant-photo frames drifting onto paper with soft shadows, handwritten-style dates, shutter SFX." },
+  { id: "paper-cutout-collage", category: "White / Paper", name: "Paper Cutout Collage", palette: ["#ECE6DA", "#FFFFFF", "#151515", "#C83228"], fonts: ["Oswald", "Playfair Display", "Inter"], grade: "Warm Matte", bestFor: "Explainers, cultural essays, story-driven shorts", prompt: "Edit raw.mp4 using ReelPress in Paper Cutout Collage style: layered real-photo cutouts, subtle paper texture, drawn red connecting thread, crisp captions." },
+  { id: "whiteboard-sketch", category: "White / Paper", name: "Whiteboard Explainer", palette: ["#FAFAFA", "#111111", "#2563EB", "#E5E7EB"], fonts: ["Inter", "JetBrains Mono"], grade: "Clean Natural", bestFor: "Teaching, coding concepts, math & mental models", prompt: "Edit raw.mp4 using ReelPress in Whiteboard Explainer style: split-screen matte white top board with live SVG stroke diagrams and talking head below." },
+  { id: "blueprint-spec", category: "SaaS / Product", name: "Blueprint Spec", palette: ["#F3F5F8", "#101828", "#0B5FFF", "#D0D7DE"], fonts: ["JetBrains Mono", "Inter"], grade: "Editorial Crisp", bestFor: "Engineering deep dives, architecture, hardware specs", prompt: "Edit raw.mp4 using ReelPress in Blueprint Spec style: crisp technical grid, dimension hairlines, monospace callouts, single cobalt accent." },
+  { id: "glass-ui-launch", category: "SaaS / Product", name: "Glass UI Launch", palette: ["#F5F5F7", "#FFFFFF", "#0F172A", "#6366F1"], fonts: ["Inter", "JetBrains Mono"], grade: "Editorial Crisp", bestFor: "SaaS product launches, AI tool promos, app reveals", prompt: "Edit raw.mp4 using ReelPress in Glass UI Launch style: frosted glass product cards, physics spring easing, crisp cursor clicks, grid-locked headlines." },
+  { id: "voless-kinetic-open", category: "SaaS / Product", name: "VO-less Kinetic Opener", palette: ["#0B0B0D", "#FFFFFF", "#E30613", "#27272A"], fonts: ["Oswald", "Inter", "JetBrains Mono"], grade: "High Contrast", bestFor: "Muted social feeds, 10-15s startup launch hooks", prompt: "Edit raw.mp4 using ReelPress in VO-less Kinetic Opener style: tight beat-synced variable-weight type opening first 5s before transitioning into footage." },
+  { id: "tech-diagram-2d3d", category: "SaaS / Product", name: "2D/3D Flow Clarity", palette: ["#FFFFFF", "#0F172A", "#10B981", "#E2E8F0"], fonts: ["Inter", "JetBrains Mono"], grade: "Clean Natural", bestFor: "APIs, pipelines, AI agent workflows, B2B demos", prompt: "Edit raw.mp4 using ReelPress in 2D/3D Flow Clarity style: clean node-and-arrow diagrams showing invisible workflows, isometric card tilts, calm easing." },
+  { id: "hype-tech-spot", category: "SaaS / Product", name: "Hype Tech Spot", palette: ["#08080A", "#F8FAFC", "#F59E0B", "#3F3F46"], fonts: ["Oswald", "Inter"], grade: "Teal Amber Contrast", bestFor: "Category-defining launches, feature drops, trailers", prompt: "Edit raw.mp4 using ReelPress in Hype Tech Spot style: fast transient-synced cuts, dramatic push-ins, deep boom SFX, crisp oversized metric hits." },
+  { id: "data-story-bar", category: "SaaS / Product", name: "Data Story Bar", palette: ["#F8F8F6", "#111111", "#D63A2F", "#D1D5DB"], fonts: ["Inter", "JetBrains Mono", "Oswald"], grade: "Editorial Crisp", bestFor: "Finance, growth breakdowns, market comparisons", prompt: "Edit raw.mp4 using ReelPress in Data Story Bar style: animated SVG bar/line charts with hairline axes, tabular lining numerals, tick SFX." },
+  { id: "founder-log", category: "Talking Head", name: "Founder Log", palette: ["#141414", "#F4F3EF", "#E30613", "#52525B"], fonts: ["Inter", "Oswald", "JetBrains Mono"], grade: "Clean Natural", bestFor: "Build-in-public updates, Day 1 vlogs, creator journals", prompt: "Edit raw.mp4 using ReelPress in Founder Log style: Day/Episode top bar, crisp lowercase chest captions, subtle punch-in zooms, natural skin tones." },
+  { id: "podcast-cut", category: "Talking Head", name: "Podcast Vertical Cut", palette: ["#0C0C0E", "#FFFFFF", "#F59E0B", "#333338"], fonts: ["Inter", "Oswald"], grade: "Moody Soft", bestFor: "Interviews, debates, two-speaker clips, key insights", prompt: "Edit raw.mp4 using ReelPress in Podcast Vertical Cut style: face-centered framing, tight pause removal, clean 2-line captions, subtle speaker badge." },
+  { id: "split-comparison", category: "Talking Head", name: "Split Comparison", palette: ["#F4F3EF", "#111111", "#16A34A", "#DC2626"], fonts: ["Inter", "Oswald", "JetBrains Mono"], grade: "Clean Natural", bestFor: "Before/after, do vs don't, tool showdowns", prompt: "Edit raw.mp4 using ReelPress in Split Comparison style: crisp vertical divider, left vs right labels, clean red/green micro-indicators, no emojis." },
+  { id: "workout-energy", category: "Cinematic", name: "Athletic Pulse", palette: ["#09090B", "#F4F4F5", "#E30613", "#71717A"], fonts: ["Oswald", "JetBrains Mono"], grade: "High Contrast", bestFor: "Cricket, gym, running, sports motivation reels", prompt: "Edit raw.mp4 using ReelPress in Athletic Pulse style: crisp beat-locked cuts, subtle contrast punch, stark white Oswald reps/stats, boom transitions." },
+  { id: "monochrome-essay", category: "Cinematic", name: "Monochrome Essay", palette: ["#0B0B0B", "#F0EFEA", "#FFFFFF", "#737373"], fonts: ["Playfair Display", "Inter", "JetBrains Mono"], grade: "B&W Archive Inserts", bestFor: "Deep reflections, poetry, cinema-style commentary", prompt: "Edit raw.mp4 using ReelPress in Monochrome Essay style: high-contrast black-and-white cinema grade, fine grain, centered serif titles, slow pacing." }
+];
+
+const CAPTIONS = [
+  { id: "cap-chest-clean", name: "Chest Clean", fonts: "Inter 500", look: "Small white sentence-case phrase, soft shadow, ZERO box, 1-frame cut on onset.", bestFor: "Editorial, documentary, luxury" },
+  { id: "cap-editorial-mix", name: "Editorial Mix", fonts: "Inter + Oswald Caps", look: "Quiet small lead-in line paired with 1 oversized heavy punch word underneath.", bestFor: "Talking-head stories, mindset" },
+  { id: "cap-karaoke-word", name: "Word-Pulse Accent", fonts: "Inter 700", look: "2–3 words at a time; spoken word shifts cleanly from white to single signal accent.", bestFor: "High-retention Reels & Shorts" },
+  { id: "cap-serif-italic", name: "Serif Whisper", fonts: "Playfair Display Italic", look: "Minimal centered italic serif with gentle blur-free fade in lower-middle safe zone.", bestFor: "Quiet luxury, quotes, poetry" },
+  { id: "cap-mono-terminal", name: "Mono Index", fonts: "JetBrains Mono 600", look: "Flush-left uppercase micro-caption with hairline left rule and timestamp.", bestFor: "Tech, SaaS, engineering, docs" },
+  { id: "cap-realestate-lux", name: "Property Luxe", fonts: "Playfair + Inter", look: "Spaced uppercase title + thin divider + crisp price/sq-ft metadata in safe bottom band.", bestFor: "Real estate, architecture, tours" },
+  { id: "cap-swiss-strip", name: "Swiss Paper Strip", fonts: "Inter 700", look: "Crisp black type on solid white flush-left strip, zero border radius, sharp clip wipe.", bestFor: "Tutorials, breakdowns, news" },
+  { id: "cap-noir-cinema", name: "Cinema Subtitle", fonts: "Inter 500 (tracked)", look: "Classic widescreen-inspired thin subtitle line with subtle letter-spacing & warm white ink.", bestFor: "Vlogs, travel, monochrome essays" }
+];
+
+const GRADES = [
+  { id: "clean-natural", name: "Clean Natural", ffmpeg: "eq=contrast=1.04:saturation=1.02:brightness=0.0", use: "Default talking-head skin tone" },
+  { id: "portra-400", name: "Portra 400 Inspired", ffmpeg: "colorbalance=rs=0.03:gs=0.01:bs=-0.03:rm=0.02:gm=0.01:bm=-0.01:rh=0.03:gh=0.02:bh=-0.02,eq=contrast=1.05:saturation=1.04:gamma=1.02", use: "Warm, soft, modern film skin" },
+  { id: "editorial-crisp", name: "Editorial Crisp", ffmpeg: "curves=all='0/0.02 0.25/0.23 0.75/0.78 1/0.98',eq=contrast=1.03:saturation=0.96", use: "Clean white/studio reels" },
+  { id: "muted-neutral", name: "Quiet Luxury Muted", ffmpeg: "eq=contrast=0.98:saturation=0.84:brightness=0.01,colorbalance=rs=0.02:bs=-0.02", use: "Architecture, fashion, calm vlogs" },
+  { id: "vision3-500t", name: "Vision3 500T Inspired", ffmpeg: "colorbalance=rs=-0.06:gs=-0.02:bs=0.06:rh=0.05:gh=0.02:bh=-0.04,eq=contrast=1.10:saturation=1.06", use: "Moody night / teal-amber B-roll" },
+  { id: "bw-archive", name: "B&W Archive", ffmpeg: "hue=s=0,curves=all='0/0.04 0.5/0.50 1/0.94',noise=alls=6:allf=t", use: "Photo prints & documentary inserts" },
+  { id: "warm-matte", name: "Warm Matte Print", ffmpeg: "curves=all='0/0.06 0.25/0.26 0.75/0.76 1/0.95',colorbalance=rm=0.03:bm=-0.02,eq=saturation=0.94", use: "Paper collage & vintage storytelling" },
+  { id: "high-contrast", name: "Punch Contrast", ffmpeg: "curves=all='0/0.0 0.25/0.19 0.75/0.82 1/1.0',eq=saturation=1.03", use: "Sports, gym, hype tech spots" },
+  { id: "golden-hour", name: "Golden Hour", ffmpeg: "colorbalance=rm=0.05:gm=0.02:bm=-0.05:rh=0.06:bh=-0.04,eq=contrast=1.04:saturation=1.06", use: "Outdoor travel & lifestyle" },
+  { id: "cool-studio", name: "Cool Daylight", ffmpeg: "colorbalance=rs=-0.03:bs=0.04:rh=-0.02:bh=0.03,eq=contrast=1.03:saturation=0.97", use: "SaaS desks, coding setups, tech" },
+  { id: "silver-noir", name: "Silver Noir", ffmpeg: "hue=s=0,curves=all='0/0.0 0.28/0.18 0.72/0.86 1/0.98'", use: "Dramatic essays & cinema quotes" },
+  { id: "custom-lut", name: "Custom .cube 3D LUT", ffmpeg: "lut3d=file='look.cube':interp=tetrahedral", use: "Drop any .cube LUT file" }
+];
+
+const CATEGORIES = ["All", "White / Paper", "Editorial", "SaaS / Product", "Talking Head", "Cinematic"];
+
+const filterTabs = document.getElementById("filter-tabs");
+const searchInput = document.getElementById("style-search");
+const grid = document.getElementById("styles-grid");
+const captionsGrid = document.getElementById("captions-grid");
+const gradesGrid = document.getElementById("grades-grid");
+const toast = document.getElementById("toast");
+
+let activeCategory = "All";
+let timer = null;
+
+function esc(str) {
+  return String(str)
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#39;");
+}
+
+function showToast(text) {
+  toast.textContent = text;
+  toast.classList.add("show");
+  clearTimeout(timer);
+  timer = setTimeout(() => toast.classList.remove("show"), 2000);
+}
+
+async function copyText(text, label) {
+  try {
+    await navigator.clipboard.writeText(text);
+    showToast(label);
+  } catch {
+    showToast("Copy blocked by browser");
+  }
+}
+
+function renderTabs() {
+  filterTabs.innerHTML = "";
+  CATEGORIES.forEach((cat) => {
+    const count = cat === "All" ? STYLES.length : STYLES.filter((s) => s.category === cat).length;
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "tab-btn" + (cat === activeCategory ? " active" : "");
+    btn.textContent = `${cat} (${count})`;
+    btn.addEventListener("click", () => {
+      activeCategory = cat;
+      renderTabs();
+      renderStyles();
+    });
+    filterTabs.appendChild(btn);
+  });
+}
+
+function renderStyles() {
+  const q = (searchInput.value || "").trim().toLowerCase();
+  const filtered = STYLES.filter((s) => {
+    const catOk = activeCategory === "All" || s.category === activeCategory;
+    if (!catOk) return false;
+    if (!q) return true;
+    const hay = `${s.name} ${s.category} ${s.fonts.join(" ")} ${s.grade} ${s.bestFor} ${s.prompt}`.toLowerCase();
+    return hay.includes(q);
+  });
+
+  grid.innerHTML = "";
+  if (!filtered.length) {
+    const empty = document.createElement("p");
+    empty.className = "sub";
+    empty.textContent = `No styles match "${searchInput.value.trim()}". Try "swiss", "paper", "saas", or "luxury".`;
+    grid.appendChild(empty);
+    return;
+  }
+
+  filtered.forEach((s) => {
+    const card = document.createElement("article");
+    card.className = "style-card";
+    card.innerHTML = `
+      <div class="style-cat">${esc(s.category)}</div>
+      <div class="swatches">
+        ${s.palette.map((c) => `<span class="swatch" style="background:${esc(c)}" title="${esc(c)}"></span>`).join("")}
+      </div>
+      <h3>${esc(s.name)}</h3>
+      <div class="style-meta">${esc(s.fonts.join(" · "))} · ${esc(s.grade)}</div>
+      <p>${esc(s.bestFor)}</p>
+      <button class="copy-btn" type="button">Copy prompt</button>
+    `;
+    card.querySelector(".copy-btn").addEventListener("click", () => {
+      copyText(s.prompt, `Copied ${s.name} prompt`);
+    });
+    grid.appendChild(card);
+  });
+}
+
+function renderCaptions() {
+  captionsGrid.innerHTML = "";
+  CAPTIONS.forEach((c) => {
+    const card = document.createElement("article");
+    card.className = "mini-card";
+    const prompt = `Use ReelPress caption system "${c.name}" (${c.fonts}): ${c.look} Best for: ${c.bestFor}.`;
+    card.innerHTML = `
+      <div class="mini-meta">${esc(c.fonts)}</div>
+      <h4>${esc(c.name)}</h4>
+      <p>${esc(c.look)}</p>
+      <button class="copy-btn" type="button">Copy caption rule</button>
+    `;
+    card.querySelector(".copy-btn").addEventListener("click", () => {
+      copyText(prompt, `Copied ${c.name} rule`);
+    });
+    captionsGrid.appendChild(card);
+  });
+}
+
+function renderGrades() {
+  gradesGrid.innerHTML = "";
+  GRADES.forEach((g) => {
+    const card = document.createElement("article");
+    card.className = "mini-card";
+    card.innerHTML = `
+      <div class="mini-meta">${esc(g.use)}</div>
+      <h4>${esc(g.name)}</h4>
+      <p><code>${esc(g.ffmpeg)}</code></p>
+      <button class="copy-btn" type="button">Copy ffmpeg filter</button>
+    `;
+    card.querySelector(".copy-btn").addEventListener("click", () => {
+      copyText(`-vf "${g.ffmpeg}"`, `Copied ${g.name} filter`);
+    });
+    gradesGrid.appendChild(card);
+  });
+}
+
+const DEMOS = [
+  {
+    name: "Kinetic Doc + Light Table",
+    meta: "52.5 s · Portra 400",
+    src: "./media/demo-v4.mp4",
+    poster: "./media/storyboard.jpg",
+    desc: "3-act hybrid master: red name wipe, B&W archival prints, Swiss poster page, backlit 4-up contact sheet, piano BGM.",
+    prompt: "Edit raw.mp4 using ReelPress in Kinetic Doc + Swiss Grid + Archive Light Table style with Portra 400 grade, CC0 SFX, -14 LUFS."
+  },
+  {
+    name: "Swiss Grid",
+    meta: "14.0 s · Editorial Crisp",
+    src: "./media/demo-swiss-grid.mp4",
+    poster: "./media/poster-swiss.jpg",
+    desc: "6-column modular #EAE9E5 grid, framed talking-head, flush-left white caption strip, red 01–04 chapter index.",
+    prompt: "Edit raw.mp4 using ReelPress in Swiss Grid style: 6-column modular white grid, flush-left Inter type, giant #E30613 chapter numerals, Editorial Crisp grade."
+  },
+  {
+    name: "Newspaper Front Page",
+    meta: "13.5 s · Warm Matte + B&W",
+    src: "./media/demo-newspaper-frontpage.mp4",
+    poster: "./media/poster-news.jpg",
+    desc: "Cream newsprint masthead, ruled serif headlines, real B&W cutout photo inserts, crimson #9E2A2B rule.",
+    prompt: "Edit raw.mp4 using ReelPress in Newspaper Front Page style: cream newsprint columns, Playfair Display headlines, B&W cutout photos, Warm Matte grade."
+  },
+  {
+    name: "Monochrome Essay",
+    meta: "12.5 s · Silver Noir",
+    src: "./media/demo-monochrome-essay.mp4",
+    poster: "./media/poster-noir.jpg",
+    desc: "High-contrast B&W cinema grade with fine film grain, centered Playfair Italic whisper subtitles, slow pacing.",
+    prompt: "Edit raw.mp4 using ReelPress in Monochrome Essay style: Silver Noir B&W grade, fine grain, centered Playfair Italic serif captions, piano sting."
+  }
+];
+
+const demosGrid = document.getElementById("demos-grid");
+if (demosGrid) {
+  DEMOS.forEach((d) => {
+    const card = document.createElement("article");
+    card.className = "demo-card";
+    card.innerHTML = `
+      <div class="demo-video-wrap">
+        <video src="${esc(d.src)}" ${d.poster ? `poster="${esc(d.poster)}"` : ""} controls playsinline preload="metadata"></video>
+      </div>
+      <div class="demo-body">
+        <div class="mini-meta">${esc(d.meta)}</div>
+        <h3>${esc(d.name)}</h3>
+        <p>${esc(d.desc)}</p>
+        <button class="copy-btn" type="button">Copy prompt</button>
+      </div>
+    `;
+    card.querySelector(".copy-btn").addEventListener("click", () => {
+      copyText(d.prompt, `Copied ${d.name} prompt`);
+    });
+    demosGrid.appendChild(card);
+  });
+}
+
+const copySetupBtn = document.getElementById("copy-setup-btn");
+if (copySetupBtn) {
+  copySetupBtn.addEventListener("click", () => {
+    copyText("git clone https://github.com/umeshchandra0980/reelpress-video-skills.git && cd reelpress-video-skills && bash scripts/setup-external-skills.sh", "Copied install command");
+  });
+}
+
+searchInput.addEventListener("input", renderStyles);
+renderTabs();
+renderStyles();
+renderCaptions();
+renderGrades();

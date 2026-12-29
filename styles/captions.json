@@ -1,0 +1,14 @@
+{
+  "pack": "ReelPress Captions",
+  "version": "1.1.0",
+  "captions": [
+    { "id": "cap-chest-clean", "name": "Chest Clean", "fonts": "Inter 500", "look": "Small white sentence-case phrase, soft shadow, ZERO box, 1-frame cut on onset.", "bestFor": "Editorial, documentary, luxury" },
+    { "id": "cap-editorial-mix", "name": "Editorial Mix", "fonts": "Inter + Oswald Caps", "look": "Quiet small lead-in line paired with 1 oversized heavy punch word underneath.", "bestFor": "Talking-head stories, mindset" },
+    { "id": "cap-karaoke-word", "name": "Word-Pulse Accent", "fonts": "Inter 700", "look": "2–3 words at a time; spoken word shifts cleanly from white to single signal accent.", "bestFor": "High-retention Reels & Shorts" },
+    { "id": "cap-serif-italic", "name": "Serif Whisper", "fonts": "Playfair Display Italic", "look": "Minimal centered italic serif with gentle blur-free fade in lower-middle safe zone.", "bestFor": "Quiet luxury, quotes, poetry" },
+    { "id": "cap-mono-terminal", "name": "Mono Index", "fonts": "JetBrains Mono 600", "look": "Flush-left uppercase micro-caption with hairline left rule and timestamp.", "bestFor": "Tech, SaaS, engineering, docs" },
+    { "id": "cap-realestate-lux", "name": "Property Luxe", "fonts": "Playfair + Inter", "look": "Spaced uppercase title + thin divider + crisp price/sq-ft metadata in safe bottom band.", "bestFor": "Real estate, architecture, tours" },
+    { "id": "cap-swiss-strip", "name": "Swiss Paper Strip", "fonts": "Inter 700", "look": "Crisp black type on solid white flush-left strip, zero border radius, sharp clip wipe.", "bestFor": "Tutorials, breakdowns, news" },
+    { "id": "cap-noir-cinema", "name": "Cinema Subtitle", "fonts": "Inter 500 (tracked)", "look": "Classic widescreen-inspired thin subtitle line with subtle letter-spacing & warm white ink.", "bestFor": "Vlogs, travel, monochrome essays" }
+  ]
+}
