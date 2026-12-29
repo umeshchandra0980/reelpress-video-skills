@@ -21,7 +21,7 @@
         <a href="#request">Free Preview</a>
         <a href="#pricing">Pricing</a>
       </nav>
-      <a href="#request" class="btn btn-accent btn-sm">Try 1 free preview</a>
+      <a href="#request" class="btn btn-accent btn-sm">5 free beta credits</a>
     </div>
   </header>
 
@@ -29,21 +29,21 @@
     <section class="hero">
       <div class="container hero-grid-wide">
         <div class="hero-copy">
-          <p class="kicker">OPTION 1 MVP · 1 FREE WATERMARKED PREVIEW · VERCEL-READY</p>
-          <h1>Studio reels from one&nbsp;prompt.</h1>
+          <p class="kicker">FAMILY BETA · NO LOGIN REQUIRED · 5 FREE CREDITS</p>
+          <h1>Drop raw video. Edit with&nbsp;AI.</h1>
           <p class="lead">
-            Submit one raw video or launch brief. Get <strong>1 free watermarked 720p preview</strong> first, then unlock full <code>1080p</code> / <code>60 fps</code> edits with real photography, zero-GPU film color grading, and mastered <code>-14 LUFS</code> sound. Zero smiling emojis.
+            No signup wall. Pick your raw clip for an <strong>instant live brightness &amp; color-grade preview</strong>, paste any inspiration prompt from <a class="inline-ext" href="https://prompt-motion.com/" target="_blank" rel="noopener">prompt-motion.com ↗</a>, and copy the ready-to-run brief straight into <strong>Antigravity / Claude Code / Codex</strong> (or send it to our beta queue — <strong>5 free credits</strong>).
           </p>
           <div class="hero-actions">
-            <a href="#request" class="btn btn-accent">Claim 1 free preview</a>
-            <a href="#customizer" class="btn btn-outline">Open prompt builder</a>
+            <a href="#request" class="btn btn-accent">Drop raw video (No login)</a>
+            <a href="#customizer" class="btn btn-outline">Remake a prompt</a>
           </div>
           <div class="trust-row">
-            <span><strong>6</strong> rendered demos</span>
-            <span><strong>60 fps</strong> launch film</span>
+            <span><strong>No</strong> login</span>
+            <span><strong>5</strong> free credits</span>
+            <span><strong>14</strong> film grades</span>
             <span><strong>24</strong> original styles</span>
-            <span><strong>12</strong> film grades</span>
-            <span><strong>$0/mo</strong> server MVP</span>
+            <span><strong>Antigravity</strong> ready</span>
           </div>
         </div>
 
@@ -63,18 +63,18 @@
       <div class="container install-grid">
         <div class="install-step">
           <span class="step-num">01</span>
-          <h3>1 free watermarked preview</h3>
-          <p>Submit your email + footage link (or topic) once. No credit card needed — strict 1-per-email anti-abuse limit.</p>
+          <h3>Drop raw clip — no login</h3>
+          <p>Preview <strong>Bright Lift</strong>, <strong>Keylight Warm</strong>, or <strong>Portra 400</strong> instantly on your own video inside this browser.</p>
         </div>
         <div class="install-step">
           <span class="step-num">02</span>
-          <h3>Rendered locally at $0 cost</h3>
-          <p>Your request lands in a clean queue rendered via HyperFrames + FFmpeg + Whisper — zero surprise cloud bills.</p>
+          <h3>Run in Antigravity or Queue</h3>
+          <p>Already have Antigravity / Claude Code / Codex? Paste the generated brief and edit locally for $0 extra — or use <strong>5 free beta credits</strong>.</p>
         </div>
         <div class="install-step">
           <span class="step-num">03</span>
-          <h3>Unlock clean 1080p / 60 fps</h3>
-          <p>Like the preview? Pay once via UPI / Razorpay (<code>₹299 / $5</code>) to remove the watermark and get the master MP4.</p>
+          <h3>Remake any reference style</h3>
+          <p>Paste a link or prompt you liked from <code>prompt-motion.com</code> to wrap it around your footage with clean captions &amp; <code>-14 LUFS</code> audio.</p>
         </div>
       </div>
     </section>
@@ -114,7 +114,7 @@
               <select id="c-caption"></select>
             </label>
             <label class="field">
-              <span>Film Color Grade (12)</span>
+              <span>Film Color Grade (14 — try Bright Lift!)</span>
               <select id="c-grade"></select>
             </label>
             <div class="field-row">
@@ -138,18 +138,22 @@
               <span>Topic / Hook (or filename)</span>
               <input type="text" id="c-topic" value="raw.mp4 — Founder Day 1 intro" placeholder="e.g. raw.mp4 — 3 habits that changed my year" />
             </label>
+            <label class="field">
+              <span>Remake Reference from prompt-motion.com (optional — paste prompt or URL)</span>
+              <textarea id="c-ref" rows="3" placeholder="Paste any prompt or URL you picked from https://prompt-motion.com/ to adapt it to your own video..."></textarea>
+            </label>
           </div>
 
           <div class="cust-output">
-            <div class="mini-meta">GENERATED PROMPT (ORIGINAL REELPRESS)</div>
+            <div class="mini-meta">GENERATED BRIEF — PASTE INTO ANTIGRAVITY / CLAUDE CODE / CODEX</div>
             <pre id="c-preview"></pre>
             <div class="cust-actions">
-              <button type="button" class="btn btn-dark btn-sm" id="c-copy-prompt">Copy prompt</button>
+              <button type="button" class="btn btn-dark btn-sm" id="c-copy-prompt">Copy for Antigravity</button>
               <button type="button" class="btn btn-outline btn-sm" id="c-copy-ff">Copy FFmpeg grade</button>
-              <a href="#request" class="btn btn-accent btn-sm" id="c-send-queue">Use in free preview →</a>
+              <a href="#request" class="btn btn-accent btn-sm" id="c-send-queue">Queue edit →</a>
             </div>
             <p class="fine-print" style="text-align:left;margin-top:14px">
-              External inspiration only: <a class="inline-ext" href="https://prompt-motion.com/" target="_blank" rel="noopener">prompt-motion.com</a> (250+ free community prompts owned by their original creators).
+              Browse 250+ free community prompts directly at <a class="inline-ext" href="https://prompt-motion.com/" target="_blank" rel="noopener">prompt-motion.com ↗</a> (owned by their original creators — copy any one you like into the box on the left to remake it with your footage).
             </p>
           </div>
         </div>
@@ -160,17 +164,33 @@
       <div class="container">
         <div class="request-grid">
           <div class="price-card">
-            <p class="kicker">OPTION 1 MVP · ANTI-ABUSE PROTECTED</p>
-            <h2>Request 1 free watermarked preview</h2>
-            <p class="sub" style="margin-bottom:20px">One free <code>720p</code> watermarked draft (10–15 s) per email. No card needed. Upgrade only if you love the output.</p>
+            <p class="kicker">FAMILY BETA · NO LOGIN · <span id="credits-badge">5 / 5</span> CREDITS LEFT</p>
+            <h2>Drop your raw video</h2>
+            <p class="sub" style="margin-bottom:16px">Select a clip from your phone/laptop for an <strong>instant live brightness &amp; color-grade preview</strong> right below — the file stays on your device. Full AI editing runs inside your own Antigravity subscription or our local <code>D:\</code> queue.</p>
 
             <form id="job-form" class="job-form">
               <label class="field">
-                <span>Your Email *</span>
-                <input type="email" id="j-email" required placeholder="you@example.com" />
+                <span>1. Pick Raw Video File (instant local preview — never uploaded)</span>
+                <input type="file" id="j-file" accept="video/*" />
+              </label>
+              <div id="live-preview-wrap" class="live-preview-wrap" hidden>
+                <div class="live-preview-head">
+                  <span id="lp-meta">raw.mp4</span>
+                  <button type="button" class="tab-btn active" id="lp-toggle">Preview: GRADED</button>
+                </div>
+                <video id="lp-video" controls playsinline muted></video>
+                <div class="fine-print" style="margin-top:6px">Instant browser approximation of <strong id="lp-grade-name">Bright Lift (Soft Natural)</strong>. Final MP4 uses exact FFmpeg curves.</div>
+              </div>
+              <label class="field">
+                <span>2. Quick Exposure Lift (for dark indoor footage)</span>
+                <input type="range" id="j-lift" min="0" max="40" value="18" />
               </label>
               <label class="field">
-                <span>Footage Link (Google Drive / Dropbox — optional for launch film)</span>
+                <span>Email (optional — only if you want us to send the MP4 back)</span>
+                <input type="email" id="j-email" placeholder="Leave blank for no-login beta" />
+              </label>
+              <label class="field">
+                <span>Footage Link (optional — Drive/Dropbox if asking us to render)</span>
                 <input type="url" id="j-url" placeholder="https://drive.google.com/..." />
               </label>
               <div class="field-row">
@@ -191,10 +211,10 @@
                 </label>
               </div>
               <label class="field">
-                <span>Notes / Hook</span>
-                <textarea id="j-notes" rows="2" placeholder="Highlight the main takeaway, brand color, or exact timestamps..."></textarea>
+                <span>Notes / What to ask AI</span>
+                <textarea id="j-notes" rows="2" placeholder="Highlight key point, brighten shadows gently, keep natural skin tone..."></textarea>
               </label>
-              <button type="submit" class="btn btn-accent btn-full" id="j-submit">Queue My 1 Free Preview</button>
+              <button type="submit" class="btn btn-accent btn-full" id="j-submit">Queue Edit (Uses 1 of 5 Beta Credits)</button>
               <div id="j-status" class="job-status" role="status"></div>
             </form>
           </div>
@@ -238,7 +258,7 @@
         </div>
 
         <div class="sub-section" id="grades">
-          <p class="kicker">12 ZERO-GPU FILM GRADES</p>
+          <p class="kicker">14 ZERO-GPU FILM GRADES (INCL. BRIGHT LIFT &amp; KEYLIGHT WARM)</p>
           <h3>Instant FFmpeg color grading + <code>.cube</code> 3D LUTs</h3>
           <div class="grades-grid" id="grades-grid"></div>
         </div>

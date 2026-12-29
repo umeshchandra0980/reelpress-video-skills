@@ -48,6 +48,8 @@ const GRADES = [
   { id: "golden-hour", name: "Golden Hour", ffmpeg: "colorbalance=rm=0.05:gm=0.02:bm=-0.05:rh=0.06:bh=-0.04,eq=contrast=1.04:saturation=1.06", use: "Outdoor travel & lifestyle" },
   { id: "cool-studio", name: "Cool Daylight", ffmpeg: "colorbalance=rs=-0.03:bs=0.04:rh=-0.02:bh=0.03,eq=contrast=1.03:saturation=0.97", use: "SaaS desks, coding setups, tech" },
   { id: "silver-noir", name: "Silver Noir", ffmpeg: "hue=s=0,curves=all='0/0.0 0.28/0.18 0.72/0.86 1/0.98'", use: "Dramatic essays & cinema quotes" },
+  { id: "bright-lift", name: "Bright Lift (Soft Natural)", ffmpeg: "eq=gamma=1.18:brightness=0.04:contrast=1.03:saturation=1.02,curves=all='0/0.02 0.25/0.34 0.55/0.63 1/0.98'", use: "Gently brightens dark indoor rooms; natural skin, not washed out" },
+  { id: "keylight-warm", name: "Keylight Warm (+1 EV)", ffmpeg: "eq=gamma=1.24:brightness=0.05:contrast=1.05:saturation=1.00,colorbalance=rm=0.03:gm=0.01:bm=-0.02:rh=0.02:gh=0.01:bh=-0.01", use: "Soft studio-keylight look for underexposed talking heads" },
   { id: "custom-lut", name: "Custom .cube 3D LUT", ffmpeg: "lut3d=file='look.cube':interp=tetrahedral", use: "Drop any .cube LUT file" }
 ];
 
@@ -273,8 +275,21 @@ const cGrade = document.getElementById("c-grade");
 const cAspect = document.getElementById("c-aspect");
 const cFps = document.getElementById("c-fps");
 const cTopic = document.getElementById("c-topic");
+const cRef = document.getElementById("c-ref");
 const cPreview = document.getElementById("c-preview");
 const jStyle = document.getElementById("j-style");
+const jLift = document.getElementById("j-lift");
+const jFile = document.getElementById("j-file");
+const lpWrap = document.getElementById("live-preview-wrap");
+const lpVideo = document.getElementById("lp-video");
+const lpMeta = document.getElementById("lp-meta");
+const lpToggle = document.getElementById("lp-toggle");
+const lpGradeName = document.getElementById("lp-grade-name");
+const creditsBadge = document.getElementById("credits-badge");
+
+const FREE_BETA_LIMIT = 5;
+let previewGraded = true;
+let selectedFileName = "";
 
 function populateSelect(el, list, labelFn) {
   if (!el) return;
@@ -284,42 +299,92 @@ function populateSelect(el, list, labelFn) {
 populateSelect(cStyle, STYLES, (s) => `${s.name} (${s.category})`);
 populateSelect(cCaption, CAPTIONS, (c) => `${c.name} — ${c.fonts}`);
 populateSelect(cGrade, GRADES, (g) => g.name);
+if (cGrade) cGrade.value = "bright-lift";
+
+function getCssPreviewFilter(gradeId, liftPct) {
+  const b = 1 + liftPct / 100;
+  if (gradeId === "bw-archive" || gradeId === "silver-noir") return `grayscale(1) contrast(1.18) brightness(${b.toFixed(2)})`;
+  if (gradeId === "portra-400" || gradeId === "golden-hour") return `brightness(${(b * 1.02).toFixed(2)}) contrast(1.06) saturate(1.08) sepia(0.10)`;
+  if (gradeId === "bright-lift") return `brightness(${(b * 1.04).toFixed(2)}) contrast(1.04) saturate(1.02)`;
+  if (gradeId === "keylight-warm") return `brightness(${(b * 1.07).toFixed(2)}) contrast(1.05) saturate(1.00) sepia(0.06)`;
+  if (gradeId === "muted-neutral") return `brightness(${b.toFixed(2)}) contrast(0.98) saturate(0.84)`;
+  if (gradeId === "vision3-500t") return `brightness(${b.toFixed(2)}) contrast(1.10) saturate(1.06)`;
+  return `brightness(${b.toFixed(2)}) contrast(1.04) saturate(1.02)`;
+}
 
 function getSelectedCustomizer() {
   const s = STYLES.find((x) => x.id === cStyle?.value) || STYLES[0];
   const c = CAPTIONS.find((x) => x.id === cCaption?.value) || CAPTIONS[0];
   const g = GRADES.find((x) => x.id === cGrade?.value) || GRADES[0];
-  return { s, c, g, aspect: cAspect?.value || "9:16 (1080×1920)", fps: cFps?.value || "60 fps", topic: (cTopic?.value || "raw.mp4").trim() };
+  const lift = Number(jLift?.value || 0);
+  return {
+    s, c, g, lift,
+    aspect: cAspect?.value || "9:16 (1080×1920)",
+    fps: cFps?.value || "60 fps",
+    topic: (selectedFileName || cTopic?.value || "raw.mp4").trim(),
+    ref: (cRef?.value || "").trim(),
+  };
+}
+
+function applyLivePreviewFilter() {
+  if (!lpVideo) return;
+  const { g, lift } = getSelectedCustomizer();
+  if (lpGradeName) lpGradeName.textContent = g.name;
+  lpVideo.style.filter = previewGraded ? getCssPreviewFilter(g.id, lift) : "none";
+  if (lpToggle) lpToggle.textContent = previewGraded ? "Preview: GRADED" : "Preview: ORIGINAL";
 }
 
 function updateCustomizer() {
   if (!cPreview) return;
-  const { s, c, g, aspect, fps, topic } = getSelectedCustomizer();
-  const text = `Edit "${topic}" using ReelPress (${aspect}, ${fps}):
+  const { s, c, g, aspect, fps, topic, ref, lift } = getSelectedCustomizer();
+  const gammaVal = (1 + lift / 90).toFixed(2);
+  const brightVal = (lift / 500).toFixed(3);
+  const extraLift = lift > 0 ? `,eq=gamma=${gammaVal}:brightness=${brightVal}` : "";
+  const refBlock = ref ? `\n- Reference to remake (adapt cleanly to my video): ${ref}` : "";
+  const text = `Edit "${topic}" in Antigravity / Claude Code using ReelPress (${aspect}, ${fps}):
 - Style: ${s.name} (${s.category}) · Palette ${s.palette.join(", ")} · Fonts ${s.fonts.join(" / ")}
 - Captions: ${c.name} (${c.fonts}) — zero grey boxes, zero smiling emojis
-- Color Grade: ${g.name} (-vf "${g.ffmpeg}")
+- Lighting / Color Grade: ${g.name} (-vf "${g.ffmpeg}${extraLift}") — keep natural skin tone, never washed out${refBlock}
 - Pipeline: measure.mjs → local faster-whisper → real CC photos / Lucide SVGs → CC0 SFX → -14 LUFS mastering`;
   cPreview.textContent = text;
-  if (jStyle) jStyle.value = `${s.name} · ${c.name} · ${g.name}`;
+  if (jStyle) jStyle.value = `${s.name} · ${g.name}`;
+  applyLivePreviewFilter();
 }
 
-[cStyle, cCaption, cGrade, cAspect, cFps, cTopic].forEach((el) => {
+[cStyle, cCaption, cGrade, cAspect, cFps, cTopic, cRef, jLift].forEach((el) => {
   if (el) el.addEventListener("input", updateCustomizer);
   if (el) el.addEventListener("change", updateCustomizer);
 });
+jFile?.addEventListener("change", () => {
+  const f = jFile.files?.[0];
+  if (!f) return;
+  selectedFileName = f.name;
+  if (lpVideo) {
+    lpVideo.src = URL.createObjectURL(f);
+    lpWrap.hidden = false;
+    lpMeta.textContent = `${f.name} · ${(f.size / (1024 * 1024)).toFixed(1)} MB (local only)`;
+  }
+  updateCustomizer();
+  showToast("Loaded local preview — zero upload");
+});
+lpToggle?.addEventListener("click", () => {
+  previewGraded = !previewGraded;
+  applyLivePreviewFilter();
+});
 document.getElementById("c-copy-prompt")?.addEventListener("click", () => {
-  copyText(cPreview.textContent, "Copied custom prompt");
+  copyText(cPreview.textContent, "Copied brief for Antigravity");
 });
 document.getElementById("c-copy-ff")?.addEventListener("click", () => {
-  const { g } = getSelectedCustomizer();
-  copyText(`-vf "${g.ffmpeg}"`, `Copied ${g.name} filter`);
+  const { g, lift } = getSelectedCustomizer();
+  const gammaVal = (1 + lift / 90).toFixed(2);
+  const brightVal = (lift / 500).toFixed(3);
+  copyText(`-vf "${g.ffmpeg}${lift > 0 ? `,eq=gamma=${gammaVal}:brightness=${brightVal}` : ""}"`, `Copied ${g.name} filter`);
 });
 updateCustomizer();
 
-// ---- Option 1 Preview Request Queue (Vercel /api/request-job + localStorage fallback) ----
-const QUEUE_KEY = "reelpress_queue_v1";
-const USED_KEY = "reelpress_free_used_emails_v1";
+// ---- Family Beta Queue (No Login, 5 Free Credits) ----
+const QUEUE_KEY = "reelpress_family_queue_v2";
+const CREDITS_KEY = "reelpress_family_used_v2";
 const jobForm = document.getElementById("job-form");
 const jobStatus = document.getElementById("j-status");
 const queueList = document.getElementById("queue-list");
@@ -332,18 +397,27 @@ function saveJson(key, val) {
   try { localStorage.setItem(key, JSON.stringify(val)); } catch {}
 }
 
+function updateCreditsUI() {
+  const used = Number(loadJson(CREDITS_KEY, 0));
+  const left = Math.max(0, FREE_BETA_LIMIT - used);
+  if (creditsBadge) creditsBadge.textContent = `${left} / ${FREE_BETA_LIMIT}`;
+  const btn = document.getElementById("j-submit");
+  if (btn) btn.textContent = left > 0 ? `Queue Edit (${left} of ${FREE_BETA_LIMIT} Free Credits Left)` : "All 5 Beta Credits Used — Use Antigravity Copy Above";
+}
+
 function renderQueue() {
   if (!queueList || !qCount) return;
   const jobs = loadJson(QUEUE_KEY, []);
   qCount.textContent = String(jobs.length);
+  updateCreditsUI();
   if (!jobs.length) {
-    queueList.innerHTML = `<div class="q-item"><p style="color:var(--muted)">No preview requests yet. Submit the form to test the 1-free-preview queue.</p></div>`;
+    queueList.innerHTML = `<div class="q-item"><p style="color:var(--muted)">No edits queued yet. Drop a video above (no login!) — preview grades live and copy the Antigravity brief.</p></div>`;
     return;
   }
   queueList.innerHTML = jobs.slice(0, 8).map((j) => `
     <div class="q-item">
       <div class="q-top"><span>${esc(j.id)}</span><span>${esc(j.status)}</span></div>
-      <div><strong>${esc(j.email)}</strong> · ${esc(j.language)}</div>
+      <div><strong>${esc(j.file_name || j.email)}</strong> · ${esc(j.language)}</div>
       <div style="color:var(--muted);font-size:12px">${esc(j.style_id)} · ${esc(j.caption_id)} · ${esc(j.grade_id)}</div>
     </div>
   `).join("");
@@ -351,23 +425,31 @@ function renderQueue() {
 
 jobForm?.addEventListener("submit", async (e) => {
   e.preventDefault();
+  const used = Number(loadJson(CREDITS_KEY, 0));
+  if (used >= FREE_BETA_LIMIT) {
+    jobStatus.className = "job-status err";
+    jobStatus.textContent = "All 5 free Family Beta credits used in this browser. Copy the Antigravity brief above to keep editing free on your own computer!";
+    return;
+  }
+
   const email = (document.getElementById("j-email").value || "").trim().toLowerCase();
   const footageUrl = (document.getElementById("j-url").value || "").trim();
   const language = document.getElementById("j-lang").value;
   const notes = (document.getElementById("j-notes").value || "").trim();
-  const { s, c, g } = getSelectedCustomizer();
+  const { s, c, g, ref } = getSelectedCustomizer();
 
-  const used = loadJson(USED_KEY, []);
-  if (used.includes(email)) {
-    const payMsg = PAYMENT_LINK_URL
-      ? ` Free preview already used for ${email}. Unlock full 1080p: ${PAYMENT_LINK_URL}`
-      : ` Free preview already used for ${email}. Connect PAYMENT_LINK_URL (Razorpay/Gumroad) to unlock full 1080p renders (₹299 / $5).`;
-    jobStatus.className = "job-status err";
-    jobStatus.textContent = payMsg;
-    return;
-  }
-
-  const payload = { email, footageUrl, styleId: s.id, captionId: c.id, gradeId: g.id, language, tier: "free-preview", notes };
+  const payload = {
+    email,
+    fileName: selectedFileName || "",
+    footageUrl,
+    styleId: s.id,
+    captionId: c.id,
+    gradeId: g.id,
+    referencePrompt: ref,
+    language,
+    tier: "free-preview",
+    notes,
+  };
   let ticket = null;
   let viaApi = false;
 
@@ -379,10 +461,8 @@ jobForm?.addEventListener("submit", async (e) => {
     });
     if (resp.status === 409) {
       const data = await resp.json();
-      used.push(email);
-      saveJson(USED_KEY, used);
       jobStatus.className = "job-status err";
-      jobStatus.textContent = data.error || "Free preview already used for this email.";
+      jobStatus.textContent = data.error || "Free beta limit reached.";
       return;
     }
     if (resp.ok) {
@@ -391,20 +471,22 @@ jobForm?.addEventListener("submit", async (e) => {
       viaApi = Boolean(data.persisted);
     }
   } catch {
-    // Static GitHub Pages or localhost fallback
+    // Static GitHub Pages fallback
   }
 
   if (!ticket) {
     ticket = {
       id: `rp_${Date.now().toString(36)}`,
-      email,
+      email: email || "family-guest@local",
+      file_name: selectedFileName || null,
       footage_url: footageUrl || null,
       style_id: s.id,
       caption_id: c.id,
       grade_id: g.id,
+      reference_prompt: ref || null,
       language,
       tier: "free-preview",
-      status: "queued-local-demo",
+      status: "queued-family-beta",
       notes: notes || null,
       created_at: new Date().toISOString(),
     };
@@ -413,15 +495,14 @@ jobForm?.addEventListener("submit", async (e) => {
   const jobs = loadJson(QUEUE_KEY, []);
   jobs.unshift(ticket);
   saveJson(QUEUE_KEY, jobs);
-  used.push(email);
-  saveJson(USED_KEY, used);
+  saveJson(CREDITS_KEY, used + 1);
   renderQueue();
 
   jobStatus.className = "job-status ok";
   jobStatus.textContent = viaApi
-    ? `Queued ${ticket.id} in Supabase! Your 1 free watermarked preview is logged.`
-    : `Demo ticket ${ticket.id} queued in browser storage (deploy to Vercel + Supabase for live server enforcement).`;
-  showToast("Preview queued");
+    ? `Saved ${ticket.id} to server queue! (${FREE_BETA_LIMIT - used - 1} beta credits left.)`
+    : `Ticket ${ticket.id} created! Note: a static website cannot auto-render MP4s — copy the Antigravity brief above to render locally, or share your clip + JSON ticket so I render it on D:\\.`;
+  showToast("Edit queued (Family Beta)");
 });
 
 document.getElementById("q-export")?.addEventListener("click", () => {

@@ -13,6 +13,8 @@
     { "id": "golden-hour", "name": "Golden Hour", "ffmpeg": "colorbalance=rm=0.05:gm=0.02:bm=-0.05:rh=0.06:bh=-0.04,eq=contrast=1.04:saturation=1.06", "use": "Outdoor travel & lifestyle" },
     { "id": "cool-studio", "name": "Cool Daylight", "ffmpeg": "colorbalance=rs=-0.03:bs=0.04:rh=-0.02:bh=0.03,eq=contrast=1.03:saturation=0.97", "use": "SaaS desks, coding setups, tech" },
     { "id": "silver-noir", "name": "Silver Noir", "ffmpeg": "hue=s=0,curves=all='0/0.0 0.28/0.18 0.72/0.86 1/0.98'", "use": "Dramatic essays & cinema quotes" },
+    { "id": "bright-lift", "name": "Bright Lift (Soft Natural)", "ffmpeg": "eq=gamma=1.18:brightness=0.04:contrast=1.03:saturation=1.02,curves=all='0/0.02 0.25/0.34 0.55/0.63 1/0.98'", "use": "Gently brightens dark indoor rooms; natural skin, not washed out" },
+    { "id": "keylight-warm", "name": "Keylight Warm (+1 EV)", "ffmpeg": "eq=gamma=1.24:brightness=0.05:contrast=1.05:saturation=1.00,colorbalance=rm=0.03:gm=0.01:bm=-0.02:rh=0.02:gh=0.01:bh=-0.01", "use": "Soft studio-keylight look for underexposed talking heads" },
     { "id": "custom-lut", "name": "Custom .cube 3D LUT", "ffmpeg": "lut3d=file='look.cube':interp=tetrahedral", "use": "Drop any .cube LUT file" }
   ]
 }

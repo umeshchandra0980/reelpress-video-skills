@@ -265,6 +265,12 @@ h2 {
 }
 .q-top { display: flex; justify-content: space-between; gap: 8px; font-family: "JetBrains Mono", monospace; font-size: 11px; font-weight: 600; color: var(--accent); margin-bottom: 4px; }
 .demo-video-wrap.landscape { aspect-ratio: 16 / 9; }
+.live-preview-wrap {
+  background: #111111; border-radius: 12px; padding: 12px; margin-bottom: 14px; color: #f4f3ef;
+}
+.live-preview-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 8px; font-family: "JetBrains Mono", monospace; font-size: 11px; }
+.live-preview-wrap video { width: 100%; max-height: 360px; border-radius: 8px; display: block; background: #000; }
+input[type="range"] { padding: 4px 0; accent-color: var(--accent); cursor: pointer; }
 
 .demos-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; }
 .demo-card {
