@@ -265,6 +265,23 @@ h2 {
 }
 .q-top { display: flex; justify-content: space-between; gap: 8px; font-family: "JetBrains Mono", monospace; font-size: 11px; font-weight: 600; color: var(--accent); margin-bottom: 4px; }
 .demo-video-wrap.landscape { aspect-ratio: 16 / 9; }
+.nav-actions { display: flex; align-items: center; gap: 10px; }
+body.fan-mode-active { --bg: #0c0c0f; --surface: #15151a; --alt: #101014; --ink: #f4f3ef; --muted: #a6a39d; --line: rgba(255,255,255,0.14); }
+body.fan-mode-active .nav { background: rgba(12,12,15,0.92); }
+body.fan-mode-active code { background: rgba(255,255,255,0.12); color: #f4f3ef; }
+body.fan-mode-active .btn-outline { color: #f4f3ef; border-color: rgba(255,255,255,0.28); }
+body.fan-mode-active #fan-mode-btn { background: var(--accent); color: #fff; border-color: var(--accent); }
+.fan-head { max-width: 100%; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 20px; }
+.fan-workflows { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+.fan-wf-card {
+  background: var(--surface); border: 1.5px solid var(--line); border-radius: 14px;
+  padding: 18px; display: flex; flex-direction: column; gap: 8px; cursor: pointer;
+  transition: border-color 0.15s ease, transform 0.15s ease;
+}
+.fan-wf-card:hover, .fan-wf-card.active { border-color: var(--accent); transform: translateY(-2px); }
+.fan-wf-card h4 { font-family: "Bricolage Grotesque", sans-serif; font-size: 18px; }
+.fan-wf-card p { font-size: 12.5px; color: var(--muted); }
+
 .live-preview-wrap {
   background: #111111; border-radius: 12px; padding: 12px; margin-bottom: 14px; color: #f4f3ef;
 }
@@ -287,6 +304,6 @@ input[type="range"] { padding: 4px 0; accent-color: var(--accent); cursor: point
 .eco-link:hover { color: var(--accent); }
 
 @media (max-width: 900px) {
-  .hero-grid, .hero-grid-wide, .customizer-grid, .request-grid, .field-row, .pricing-wrap, .styles-grid, .box-grid, .install-grid, .captions-grid, .grades-grid, .demos-grid, .eco-grid { grid-template-columns: 1fr; }
+  .hero-grid, .hero-grid-wide, .customizer-grid, .request-grid, .field-row, .pricing-wrap, .styles-grid, .box-grid, .install-grid, .captions-grid, .grades-grid, .demos-grid, .eco-grid, .fan-workflows { grid-template-columns: 1fr; }
   .nav-links { display: none; }
 }

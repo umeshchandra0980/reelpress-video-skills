@@ -11,7 +11,8 @@ $repos = @(
   @{ Name = "stickman-video-director"; License = "MIT";        Url = "https://github.com/doorlessai/stickman-video-director.git" },
   @{ Name = "archify";                 License = "Apache-2.0"; Url = "https://github.com/tt-a1i/archify.git" },
   @{ Name = "ghost-editor";            License = "MIT";        Url = "https://github.com/kurbaitaev/ghost-editor.git" },
-  @{ Name = "video-remake";            License = "MIT";        Url = "https://github.com/openfilm/video-remake.git" }
+  @{ Name = "video-remake";            License = "MIT";        Url = "https://github.com/openfilm/video-remake.git" },
+  @{ Name = "easyedit";                License = "MIT";        Url = "https://github.com/blixvip/easyedit.git" }
 )
 
 foreach ($r in $repos) {

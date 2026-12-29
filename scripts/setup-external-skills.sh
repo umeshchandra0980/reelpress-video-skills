@@ -22,5 +22,6 @@ clone_one "stickman-video-director" "MIT"        "https://github.com/doorlessai/
 clone_one "archify"                 "Apache-2.0" "https://github.com/tt-a1i/archify.git"
 clone_one "ghost-editor"            "MIT"        "https://github.com/kurbaitaev/ghost-editor.git"
 clone_one "video-remake"            "MIT"        "https://github.com/openfilm/video-remake.git"
+clone_one "easyedit"                "MIT"        "https://github.com/blixvip/easyedit.git"
 
 echo "Done. All MIT/Apache-2.0 companion skills are ready in $TARGET_DIR"

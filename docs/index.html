@@ -17,11 +17,14 @@
       <nav class="nav-links">
         <a href="#demos">Demos</a>
         <a href="#customizer">Customizer</a>
+        <a href="#fan-edits">Fan Edits</a>
         <a href="#styles">Styles</a>
         <a href="#request">Free Preview</a>
-        <a href="#pricing">Pricing</a>
       </nav>
-      <a href="#request" class="btn btn-accent btn-sm">5 free beta credits</a>
+      <div class="nav-actions">
+        <button type="button" class="btn btn-outline btn-sm" id="fan-mode-btn" aria-pressed="false">Fan Edits: OFF</button>
+        <a href="#request" class="btn btn-accent btn-sm">5 free beta credits</a>
+      </div>
     </div>
   </header>
 
@@ -231,6 +234,75 @@
               When hosted on <strong>Vercel + Supabase</strong>, every submission hits <code>POST /api/request-job</code> with a unique Postgres index enforcing <code>1 free preview / email</code>. On static GitHub Pages, requests store locally in this browser for demo testing.
             </p>
             <div id="queue-list" class="queue-list"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section section-alt" id="fan-edits">
+      <div class="container">
+        <div class="section-head fan-head">
+          <div>
+            <p class="kicker">FAN EDIT MODE · POWERED BY <a class="inline-ext" href="https://github.com/blixvip/easyedit" target="_blank" rel="noopener">easyedit (MIT) ↗</a> + HYPERFRAMES</p>
+            <h2>Speech cut → beat-synced fan edit.</h2>
+            <p class="sub">Activate Fan Edit Mode to switch presets for tributes, sports reels, anime/cinema trailers, and captioned speech-plus-montage edits at <code>60 fps</code>.</p>
+          </div>
+          <button type="button" class="btn btn-accent" id="fan-activate-btn">Activate Fan Edit Mode</button>
+        </div>
+
+        <div class="fan-workflows" id="fan-workflows"></div>
+
+        <div class="customizer-grid" style="margin-top:24px">
+          <div class="cust-form">
+            <label class="field">
+              <span>Subject / Title / Athlete / Clip Name</span>
+              <input type="text" id="fe-title" value="My Sports Tribute Clip" placeholder="e.g. Match highlights, creator speech, movie trailer..." />
+            </label>
+            <div class="field-row">
+              <label class="field">
+                <span>Workflow</span>
+                <select id="fe-wf">
+                  <option value="speech-beat">Speech + Beat-Cut Montage</option>
+                  <option value="velocity">Velocity / Impact Edit</option>
+                  <option value="sports">Sports / Cricket Tribute</option>
+                  <option value="cinema-trailer">Anime / Cinema Trailer Cut</option>
+                </select>
+              </label>
+              <label class="field">
+                <span>Target BPM</span>
+                <input type="number" id="fe-bpm" value="128" min="60" max="200" />
+              </label>
+            </div>
+            <div class="field-row">
+              <label class="field">
+                <span>Format</span>
+                <select id="fe-aspect">
+                  <option value="16:9 (1920×1080)">16:9 · 1080p60 (easyedit default)</option>
+                  <option value="9:16 (1080×1920)">9:16 · Reels / Shorts</option>
+                </select>
+              </label>
+              <label class="field">
+                <span>Color Grade</span>
+                <select id="fe-grade">
+                  <option value="Punch Contrast">Punch Contrast</option>
+                  <option value="Vision3 500T Inspired">Vision3 500T (Teal/Amber)</option>
+                  <option value="Silver Noir">Silver Noir (B&amp;W)</option>
+                  <option value="Bright Lift (Soft Natural)">Bright Lift (Soft Natural)</option>
+                </select>
+              </label>
+            </div>
+            <p class="fine-print" style="text-align:left;margin-top:4px">
+              <strong>Rights reminder:</strong> Copyrighted movies, anime, and commercial songs can trigger mutes/claims/strikes on YouTube, Instagram, and TikTok. Use footage and music you own or have permission for.
+            </p>
+          </div>
+
+          <div class="cust-output">
+            <div class="mini-meta">FAN EDIT WORKFLOW BRIEF &amp; LOCAL COMMAND</div>
+            <pre id="fe-preview"></pre>
+            <div class="cust-actions">
+              <button type="button" class="btn btn-dark btn-sm" id="fe-copy-cmd">Copy easyedit / brief</button>
+              <button type="button" class="btn btn-accent btn-sm" id="fe-send-queue">Send to beta queue →</button>
+            </div>
           </div>
         </div>
       </div>

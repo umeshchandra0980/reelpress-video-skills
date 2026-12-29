@@ -516,6 +516,107 @@ document.getElementById("q-export")?.addEventListener("click", () => {
   showToast("Exported queue JSON");
 });
 
+// ---- Fan Edit Mode (blixvip/easyedit MIT + HyperFrames) ----
+const FAN_WORKFLOWS = [
+  { id: "speech-beat", name: "Speech + Beat-Cut Montage", meta: "easyedit core · 1080p60", desc: "Best speech with word-by-word animated captions → fast beat-cut montage → B&W hero title shot.", defaultGrade: "Silver Noir", defaultBpm: 128 },
+  { id: "velocity", name: "Velocity / Impact Edit", meta: "Beat-locked · Punch", desc: "Speed-ramped hits, crisp riser → boom drops, restrained camera impacts (<=3 per clip), high-contrast look.", defaultGrade: "Punch Contrast", defaultBpm: 140 },
+  { id: "sports", name: "Sports / Cricket Tribute", meta: "Athletic Pulse · 9:16", desc: "Highlight cuts locked to drum transients, bold white Oswald stat hits, crowd/whoosh SFX.", defaultGrade: "Punch Contrast", defaultBpm: 132 },
+  { id: "cinema-trailer", name: "Anime / Cinema Trailer Cut", meta: "Letterbox · Vision3", desc: "Slow tension build with dialogue quote, hard silence cut, beat-synced climax + B&W end card.", defaultGrade: "Vision3 500T Inspired", defaultBpm: 112 }
+];
+
+const fanModeBtn = document.getElementById("fan-mode-btn");
+const fanActivateBtn = document.getElementById("fan-activate-btn");
+const fanWfGrid = document.getElementById("fan-workflows");
+const feTitle = document.getElementById("fe-title");
+const feWf = document.getElementById("fe-wf");
+const feBpm = document.getElementById("fe-bpm");
+const feAspect = document.getElementById("fe-aspect");
+const feGrade = document.getElementById("fe-grade");
+const fePreview = document.getElementById("fe-preview");
+
+function setFanMode(on, shouldScroll = false) {
+  document.body.classList.toggle("fan-mode-active", on);
+  if (fanModeBtn) {
+    fanModeBtn.setAttribute("aria-pressed", String(on));
+    fanModeBtn.textContent = on ? "Fan Edits: ON" : "Fan Edits: OFF";
+  }
+  if (fanActivateBtn) {
+    fanActivateBtn.textContent = on ? "Fan Edit Mode Active (Exit)" : "Activate Fan Edit Mode";
+  }
+  if (on && shouldScroll) {
+    document.getElementById("fan-edits")?.scrollIntoView({ behavior: "smooth" });
+  }
+  showToast(on ? "Fan Edit Mode ON" : "Editorial Mode ON");
+}
+
+fanModeBtn?.addEventListener("click", () => setFanMode(!document.body.classList.contains("fan-mode-active"), true));
+fanActivateBtn?.addEventListener("click", () => setFanMode(!document.body.classList.contains("fan-mode-active"), false));
+
+function renderFanWorkflows() {
+  if (!fanWfGrid) return;
+  const activeId = feWf?.value || "speech-beat";
+  fanWfGrid.innerHTML = "";
+  FAN_WORKFLOWS.forEach((w) => {
+    const card = document.createElement("button");
+    card.type = "button";
+    card.className = "fan-wf-card" + (w.id === activeId ? " active" : "");
+    card.style.textAlign = "left";
+    card.style.color = "inherit";
+    card.innerHTML = `<div class="mini-meta">${esc(w.meta)}</div><h4>${esc(w.name)}</h4><p>${esc(w.desc)}</p>`;
+    card.addEventListener("click", () => {
+      if (feWf) feWf.value = w.id;
+      if (feBpm) feBpm.value = String(w.defaultBpm);
+      if (feGrade) feGrade.value = w.defaultGrade;
+      renderFanWorkflows();
+      updateFanPreview();
+      if (!document.body.classList.contains("fan-mode-active")) setFanMode(true, false);
+    });
+    fanWfGrid.appendChild(card);
+  });
+}
+
+function updateFanPreview() {
+  if (!fePreview) return;
+  const title = (feTitle?.value || "My Clip").trim();
+  const wf = FAN_WORKFLOWS.find((w) => w.id === feWf?.value) || FAN_WORKFLOWS[0];
+  const bpm = Number(feBpm?.value || 128);
+  const aspect = feAspect?.value || "16:9 (1920×1080)";
+  const grade = feGrade?.value || "Punch Contrast";
+  const safeTitle = title.replace(/"/g, "'");
+  fePreview.textContent = `# Option A — Local easyedit (MIT, HyperFrames 1080p60)
+python -m easyedit.doctor
+python -m easyedit "${safeTitle}" --no-render
+python -m easyedit.sheet "${safeTitle}"   # review qa/report.txt
+python -m easyedit "${safeTitle}"
+
+# Option B — Antigravity / ReelPress Fan Edit Brief
+Workflow: ${wf.name} (${aspect}, 60 fps, ${bpm} BPM)
+Grade: ${grade} · SFX: CC0 riser -> boom -> whoosh · Audio: -14 LUFS
+Rule: Use ONLY footage & music you own or have rights to.`;
+}
+
+[feTitle, feWf, feBpm, feAspect, feGrade].forEach((el) => {
+  if (el) el.addEventListener("input", () => { renderFanWorkflows(); updateFanPreview(); });
+  if (el) el.addEventListener("change", () => { renderFanWorkflows(); updateFanPreview(); });
+});
+
+document.getElementById("fe-copy-cmd")?.addEventListener("click", () => {
+  copyText(fePreview.textContent, "Copied Fan Edit brief & commands");
+});
+document.getElementById("fe-send-queue")?.addEventListener("click", () => {
+  const title = (feTitle?.value || "Fan Edit Clip").trim();
+  const wf = FAN_WORKFLOWS.find((w) => w.id === feWf?.value) || FAN_WORKFLOWS[0];
+  const notes = document.getElementById("j-notes");
+  if (notes) notes.value = `[FAN EDIT · ${wf.name}] ${title} · ${feBpm?.value || 128} BPM · ${feGrade?.value || "Punch Contrast"}`;
+  if (cRef) cRef.value = `easyedit workflow: ${wf.name} (${title}, ${feBpm?.value || 128} BPM)`;
+  updateCustomizer();
+  document.getElementById("request")?.scrollIntoView({ behavior: "smooth" });
+  showToast("Loaded into beta queue");
+});
+
+renderFanWorkflows();
+updateFanPreview();
+
 renderQueue();
 
 searchInput.addEventListener("input", renderStyles);
