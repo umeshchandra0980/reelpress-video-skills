@@ -51,12 +51,15 @@ create index if not exists idx_render_jobs_email_tier
 
 -- Keep updated_at fresh automatically
 create or replace function public.set_updated_at()
-returns trigger as $$
+returns trigger
+language plpgsql
+set search_path = ''
+as $$
 begin
   new.updated_at = now();
   return new;
 end;
-$$ language plpgsql;
+$$;
 
 drop trigger if exists trg_render_jobs_updated_at on public.render_jobs;
 create trigger trg_render_jobs_updated_at
