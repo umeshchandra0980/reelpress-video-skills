@@ -351,6 +351,15 @@ function updateCustomizer() {
 - Pipeline: measure.mjs → local faster-whisper → real CC photos / Lucide SVGs → CC0 SFX → -14 LUFS mastering`;
   cPreview.textContent = text;
   if (jStyle) jStyle.value = `${s.name} · ${g.name}`;
+  const jMode = document.getElementById("j-mode");
+  const jTitleWrap = document.getElementById("j-title-wrap");
+  if (jMode && !jMode.dataset.userLocked) {
+    const isMontageStyle = ["hype-tech-spot", "workout-energy", "voless-kinetic-open"].includes(s.id);
+    const isCaptionStyle = ["kinetic-doc", "founder-log", "podcast-cut", "swiss-grid", "newspaper-frontpage", "monochrome-essay"].includes(s.id);
+    if (isMontageStyle) jMode.value = "montage";
+    else if (isCaptionStyle) jMode.value = "captions";
+    if (jTitleWrap) jTitleWrap.style.display = jMode.value === "montage" ? "" : "none";
+  }
   applyLivePreviewFilter();
 }
 
@@ -514,6 +523,7 @@ async function checkJobStatus(jobId, startPoll = false) {
 }
 
 document.getElementById("j-mode")?.addEventListener("change", (ev) => {
+  ev.target.dataset.userLocked = "1";
   const wrap = document.getElementById("j-title-wrap");
   if (wrap) wrap.style.display = ev.target.value === "montage" ? "" : "none";
 });
@@ -775,12 +785,18 @@ document.getElementById("fe-copy-cmd")?.addEventListener("click", () => {
 document.getElementById("fe-send-queue")?.addEventListener("click", () => {
   const title = (feTitle?.value || "Fan Edit Clip").trim();
   const wf = FAN_WORKFLOWS.find((w) => w.id === feWf?.value) || FAN_WORKFLOWS[0];
+  const jMode = document.getElementById("j-mode");
+  const jTitle = document.getElementById("j-title");
+  const jTitleWrap = document.getElementById("j-title-wrap");
+  if (jMode) jMode.value = "montage";
+  if (jTitle) jTitle.value = title.slice(0, 20).toUpperCase();
+  if (jTitleWrap) jTitleWrap.style.display = "";
   const notes = document.getElementById("j-notes");
   if (notes) notes.value = `[FAN EDIT · ${wf.name}] ${title} · ${feBpm?.value || 128} BPM · ${feGrade?.value || "Punch Contrast"}`;
   if (cRef) cRef.value = `easyedit workflow: ${wf.name} (${title}, ${feBpm?.value || 128} BPM)`;
   updateCustomizer();
   document.getElementById("request")?.scrollIntoView({ behavior: "smooth" });
-  showToast("Loaded into beta queue");
+  showToast("Synced Fan Edit mode + title to queue");
 });
 
 renderFanWorkflows();

@@ -145,14 +145,56 @@ shots.push({ label: 'Silence cut', type: 'black', dur: silenceDur });
 const dropAt = Number((t + silenceDur).toFixed(2));
 t = dropAt;
 
+function detectBgmBeats(file, startSec = 0, maxDur = 25) {
+  const pcm = spawnSync(
+    FFMPEG,
+    ['-hide_banner', '-loglevel', 'error', '-ss', String(startSec), '-i', file, '-t', String(maxDur), '-vn', '-ac', '1', '-ar', '8000', '-f', 's16le', '-'],
+    { maxBuffer: 32 * 1024 * 1024 }
+  );
+  if (pcm.status !== 0 || !pcm.stdout?.length) return [];
+  const s = new Int16Array(pcm.stdout.buffer, pcm.stdout.byteOffset, Math.floor(pcm.stdout.byteLength / 2));
+  const win = 400; // 0.05s window for tight beat snapping
+  const rms = [];
+  for (let i = 0; i + win <= s.length; i += win) {
+    let sum = 0;
+    for (let j = 0; j < win; j++) sum += s[i + j] * s[i + j];
+    rms.push(Math.sqrt(sum / win));
+  }
+  if (rms.length < 10) return [];
+  const avg = rms.reduce((a, b) => a + b, 0) / rms.length;
+  const beats = [];
+  for (let i = 2; i < rms.length - 2; i++) {
+    const t = i * 0.05;
+    if (rms[i] > avg * 1.18 && rms[i] >= rms[i - 1] && rms[i] >= rms[i + 1]) {
+      if (!beats.length || t - beats[beats.length - 1] >= 0.42) beats.push(Number(t.toFixed(2)));
+    }
+  }
+  return beats;
+}
+
 const perAction = Math.max(0.65, Math.min(1.25, bodyBudget / actionPool.length));
+let bgmDropSs = 0;
+let bgmBeats = [];
+if (bgmPath && existsSync(bgmPath)) {
+  const bgmInfo = probe(resolve(bgmPath));
+  bgmDropSs = bgmInfo.duration > 20 ? 8 : Math.min(2, Math.max(0, bgmInfo.duration * 0.15));
+  bgmBeats = detectBgmBeats(resolve(bgmPath), bgmDropSs, bodyBudget + 4);
+  if (bgmBeats.length) console.log(`[AUTO-PLAN] Synced to ${bgmBeats.length} real BGM beat onsets starting @ ${bgmDropSs.toFixed(1)}s`);
+}
+
 const actionAudioHits = [];
 actionPool.forEach((sg, i) => {
   const isFirst = i === 0;
   const isLast = i === actionPool.length - 1;
   const speed = isLast ? 0.78 : i % 2 === 1 ? 1.22 : 0.95;
   const maxDur = Math.max(0.6, sg.avail / speed);
-  const dur = Number(Math.min(maxDur, isFirst || isLast ? perAction * 1.18 : perAction).toFixed(2));
+  let targetShotDur = isFirst || isLast ? perAction * 1.18 : perAction;
+  // Snap cut durations straight onto real BGM beat intervals when available!
+  if (bgmBeats.length > i + 1) {
+    const beatGap = bgmBeats[i + 1] - bgmBeats[i];
+    if (beatGap >= 0.45 && beatGap <= 1.8) targetShotDur = beatGap;
+  }
+  const dur = Number(Math.min(maxDur, targetShotDur).toFixed(2));
   shots.push({
     label: isFirst ? 'Drop impact' : isLast ? 'Climax' : `Cut ${i + 1}`,
     file: inputPath.replace(/\\/g, '/'),
@@ -195,7 +237,7 @@ const audio = [
 if (bgmPath && existsSync(bgmPath)) {
   audio.unshift(
     { file: resolve(bgmPath).replace(/\\/g, '/'), at: 0.0, dur: Number((dropAt - silenceDur).toFixed(2)), vol: 0.52, lowpass: 1500, fadeIn: 0.25, fadeOut: 0.20 },
-    { file: resolve(bgmPath).replace(/\\/g, '/'), at: dropAt, ss: Math.min(8, info.duration * 0.25), dur: Number((titleAt - dropAt).toFixed(2)), vol: 0.85, fadeIn: 0.05, fadeOut: 0.35 }
+    { file: resolve(bgmPath).replace(/\\/g, '/'), at: dropAt, ss: bgmDropSs, dur: Number((titleAt - dropAt).toFixed(2)), vol: 0.85, fadeIn: 0.05, fadeOut: 0.35 }
   );
 }
 

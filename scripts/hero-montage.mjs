@@ -86,10 +86,18 @@ img.save(${JSON.stringify(outPng)})
   if (r.status !== 0) throw new Error(`Title render failed: ${r.stderr}`);
 }
 
+function probeDuration(file) {
+  const r = spawnSync(FFPROBE, ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', file], { encoding: 'utf8' });
+  const d = Number((r.stdout || '').trim());
+  return Number.isFinite(d) && d > 0 ? d : 0;
+}
+
 try {
   const segFiles = [];
   const segMeta = [];
-  let cursor = 0;
+  const planStarts = [];
+  let planCursor = 0;
+  let actualCursor = 0;
 
   // 1. Render every shot segment with its own speed ramp, optional shake, flash, push-zoom, and unified CC!
   for (let i = 0; i < plan.shots.length; i++) {
@@ -146,18 +154,31 @@ try {
       if (r.status !== 0) throw new Error(`Shot ${i} (${s.label || s.file}) failed: ${r.stderr}`);
     }
 
+    const actualDur = probeDuration(segOut) || dur;
+    planStarts.push({ planStart: planCursor, actualStart: actualCursor, dur: actualDur });
     segFiles.push(segOut);
-    segMeta.push({ label: s.label || s.type || `shot_${i}`, start: cursor, dur, file: segOut });
-    cursor += dur;
-    console.log(`[MONTAGE] shot ${String(i + 1).padStart(2, '0')}: ${s.label || s.type} (${dur.toFixed(2)}s @ ${cursor.toFixed(2)}s)`);
+    segMeta.push({ label: s.label || s.type || `shot_${i}`, start: actualCursor, dur: actualDur, file: segOut });
+    planCursor += dur;
+    actualCursor += actualDur;
+    console.log(`[MONTAGE] shot ${String(i + 1).padStart(2, '0')}: ${s.label || s.type} (plan=${dur.toFixed(2)}s actual=${actualDur.toFixed(2)}s @ ${actualCursor.toFixed(2)}s)`);
   }
 
-  const totalDur = Number(cursor.toFixed(3));
   const listFile = join(jobDir, 'concat.txt');
   writeFileSync(listFile, segFiles.map((f) => `file '${f.replace(/\\/g, '/').replace(/'/g, "'\\''")}'`).join('\n'), 'utf8');
   const videoOnly = join(jobDir, 'video_only.mp4');
   const rc = spawnSync(FFMPEG, ['-y', '-hide_banner', '-loglevel', 'error', '-f', 'concat', '-safe', '0', '-i', listFile, '-c', 'copy', videoOnly], { encoding: 'utf8' });
   if (rc.status !== 0) throw new Error(`Concat failed: ${rc.stderr}`);
+
+  const totalDur = Number((probeDuration(videoOnly) || actualCursor).toFixed(3));
+  // Remap planned audio cue timestamps onto actual frame-accurate shot boundaries (eliminates cumulative drift!)
+  function snapToActual(plannedT) {
+    for (let i = planStarts.length - 1; i >= 0; i--) {
+      if (plannedT >= planStarts[i].planStart - 0.005) {
+        return Math.max(0, Number((planStarts[i].actualStart + (plannedT - planStarts[i].planStart)).toFixed(3)));
+      }
+    }
+    return Math.max(0, Number(plannedT));
+  }
 
   // 2. Build real trailer audio arc from plan.audio!
   const aInputs = ['-i', videoOnly];
@@ -167,7 +188,7 @@ try {
   for (const ev of (plan.audio || [])) {
     const f = ev.file.startsWith('sfx:') ? join(SFX_DIR, ev.file.slice(4)) : resolve(ev.file);
     if (!existsSync(f)) { console.warn('[MONTAGE] missing audio:', f); continue; }
-    const atMs = Math.max(0, Math.round(Number(ev.at || 0) * 1000));
+    const atMs = Math.max(0, Math.round(snapToActual(Number(ev.at || 0)) * 1000));
     const vol = Number(ev.vol ?? 0.8);
     const trims = [];
     if (ev.ss) trims.push(`atrim=start=${Number(ev.ss).toFixed(3)}`);
