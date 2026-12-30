@@ -440,16 +440,23 @@ function renderQueue() {
 function uploadWithProgress(url, file, onProgress) {
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();
+    let loadedBytes = 0;
     xhr.open("PUT", url, true);
+    xhr.timeout = 180000;
     xhr.setRequestHeader("Content-Type", file.type || "video/mp4");
     xhr.upload.onprogress = (ev) => {
+      loadedBytes = ev.loaded || 0;
       if (ev.lengthComputable && onProgress) onProgress(Math.round((ev.loaded / ev.total) * 100));
     };
     xhr.onload = () => {
       if (xhr.status >= 200 && xhr.status < 300) resolve();
-      else reject(new Error(`Upload failed (HTTP ${xhr.status})`));
+      else reject(new Error(`Upload failed (HTTP ${xhr.status}): ${(xhr.responseText || "").slice(0, 120)}`));
     };
-    xhr.onerror = () => reject(new Error("Network error while uploading video."));
+    xhr.ontimeout = () => reject(new Error(`Upload timed out at ${(loadedBytes / (1024 * 1024)).toFixed(1)} MB. Try a smaller/trimmed clip.`));
+    xhr.onerror = () => {
+      const mb = (loadedBytes / (1024 * 1024)).toFixed(1);
+      reject(new Error(`Upload dropped at ${mb}/${(file.size / (1024 * 1024)).toFixed(1)} MB. Wait for any video export to finish (file changed), check connection, and retry.`));
+    };
     xhr.send(file);
   });
 }
