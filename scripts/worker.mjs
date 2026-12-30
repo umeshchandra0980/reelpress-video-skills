@@ -71,18 +71,54 @@ function resolveDimensions(aspectStr) {
   return PREVIEW_720P ? [720, 1280] : [1080, 1920];
 }
 
-function buildVideoFilter(gradeId, liftPct, aspectStr) {
-  const [w, h] = resolveDimensions(aspectStr);
+const LIFTING_GRADES = new Set(['bright-lift', 'keylight-warm']);
+
+function probeVideoInfo(filePath) {
+  const r = spawnSync(
+    FFPROBE,
+    ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=width,height', '-of', 'json', filePath],
+    { encoding: 'utf8' }
+  );
+  try {
+    const s = JSON.parse(r.stdout || '{}')?.streams?.[0];
+    return { width: Number(s?.width || 0), height: Number(s?.height || 0) };
+  } catch {
+    return { width: 0, height: 0 };
+  }
+}
+
+function resolveGradeFilter(gradeId, liftPct) {
   const preset = GRADES.find((g) => g.id === gradeId) || GRADES.find((g) => g.id === 'clean-natural');
   let gradeFilter = preset?.ffmpeg || 'eq=contrast=1.04:saturation=1.02';
   if (gradeFilter.includes('lut3d=')) {
     gradeFilter = 'eq=contrast=1.04:saturation=1.02';
   }
   const lift = Math.max(0, Math.min(40, Number(liftPct || 0)));
-  const extraLift = lift > 0
-    ? `,eq=gamma=${(1 + lift / 90).toFixed(2)}:brightness=${(lift / 500).toFixed(3)}`
+  // Never double-stack gamma on top of grades that already lift shadows (prevents milky washed-out blacks!)
+  const extraLift = lift > 0 && !LIFTING_GRADES.has(gradeId)
+    ? `,eq=gamma=${(1 + lift / 120).toFixed(2)}:brightness=${(lift / 900).toFixed(3)}`
     : '';
-  return `scale=${w}:${h}:force_original_aspect_ratio=increase,crop=${w}:${h},${gradeFilter}${extraLift},format=yuv420p`;
+  return `${gradeFilter}${extraLift}`;
+}
+
+function buildFilterComplex(gradeId, liftPct, aspectStr, inputInfo) {
+  const [w, h] = resolveDimensions(aspectStr);
+  const grade = resolveGradeFilter(gradeId, liftPct);
+  const inAspect = inputInfo.width > 0 && inputInfo.height > 0 ? inputInfo.width / inputInfo.height : w / h;
+  const outAspect = w / h;
+  const mismatch = Math.max(inAspect / outAspect, outAspect / inAspect) > 1.25;
+
+  if (mismatch) {
+    // Non-destructive cinema fit: preserves 100% of faces & baked-in text over a dark blurred backdrop
+    return {
+      isComplex: true,
+      filter: `[0:v]split=2[bg][fg];[bg]scale=270:480:force_original_aspect_ratio=increase,crop=270:480,boxblur=10:2,scale=${w}:${h}:flags=bilinear,eq=brightness=-0.16:saturation=0.55[bg2];[fg]${grade},scale=${w}:${h}:force_original_aspect_ratio=decrease[fg2];[bg2][fg2]overlay=(W-w)/2:(H-h)/2,format=yuv420p[vout]`,
+    };
+  }
+  return {
+    isComplex: false,
+    filter: `scale=${w}:${h}:force_original_aspect_ratio=increase,crop=${w}:${h},${grade},format=yuv420p`,
+  };
 }
 
 function hasAudioStream(filePath) {
@@ -109,10 +145,17 @@ function renderVideo(inputPath, outputPath, job) {
     return;
   }
 
-  const vf = buildVideoFilter(job.grade_id, job.lift_pct, job.aspect);
+  const inputInfo = probeVideoInfo(inputPath);
+  const fc = buildFilterComplex(job.grade_id, job.lift_pct, job.aspect, inputInfo);
   const fpsNum = String(job.fps || '30').includes('60') ? '60' : '30';
-  const ffArgs = ['-y', '-hide_banner', '-loglevel', 'error', '-i', inputPath, '-vf', vf, '-r', fpsNum];
-  ffArgs.push('-c:v', 'libx264', '-preset', 'veryfast', '-crf', PREVIEW_720P ? '23' : '19', '-movflags', '+faststart');
+  const ffArgs = ['-y', '-hide_banner', '-loglevel', 'error', '-i', inputPath];
+  if (fc.isComplex) {
+    ffArgs.push('-filter_complex', fc.filter, '-map', '[vout]');
+    if (hasAudioStream(inputPath)) ffArgs.push('-map', '0:a:0');
+  } else {
+    ffArgs.push('-vf', fc.filter);
+  }
+  ffArgs.push('-r', fpsNum, '-c:v', 'libx264', '-preset', 'veryfast', '-crf', PREVIEW_720P ? '23' : '19', '-movflags', '+faststart');
   if (hasAudioStream(inputPath)) {
     ffArgs.push('-af', 'loudnorm=I=-14:TP=-1.0:LRA=11', '-c:a', 'aac', '-b:a', '128k', '-ar', '48000');
   } else {
@@ -277,7 +320,8 @@ async function main() {
       console.error('Usage: node scripts/worker.mjs --dry-run --input <video.mp4> [--out out.mp4] [--grade bright-lift] [--lift 18] [--aspect 9:16] [--fps 30]');
       process.exit(1);
     }
-    mkdirSync(resolve(outFile, '..'), { recursive: true });
+    const outParent = resolve(outFile, '..');
+    if (!existsSync(outParent)) mkdirSync(outParent, { recursive: true });
     const job = {
       id: 'rp_dryrun',
       grade_id: getArg('--grade', 'bright-lift'),

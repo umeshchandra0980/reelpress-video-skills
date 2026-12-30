@@ -31,8 +31,8 @@ export default async function handler(req, res) {
   const fileName = String(body?.fileName || '').trim().slice(0, 140);
   const styleId = String(body?.styleId || 'swiss-grid').trim().slice(0, 64);
   const captionId = String(body?.captionId || 'cap-chest-clean').trim().slice(0, 64);
-  const gradeId = String(body?.gradeId || 'bright-lift').trim().slice(0, 64);
-  const liftPct = Math.max(0, Math.min(40, Math.round(Number(body?.liftPct ?? 18) || 0)));
+  const gradeId = String(body?.gradeId || 'clean-natural').trim().slice(0, 64);
+  const liftPct = Math.max(0, Math.min(40, Math.round(Number(body?.liftPct ?? 0) || 0)));
   const aspect = String(body?.aspect || '9:16 (1080×1920)').trim().slice(0, 40);
   const fps = String(body?.fps || '30 fps').trim().slice(0, 20);
   const referencePrompt = String(body?.referencePrompt || '').trim().slice(0, 800);

@@ -302,7 +302,7 @@ function populateSelect(el, list, labelFn) {
 populateSelect(cStyle, STYLES, (s) => `${s.name} (${s.category})`);
 populateSelect(cCaption, CAPTIONS, (c) => `${c.name} — ${c.fonts}`);
 populateSelect(cGrade, GRADES, (g) => g.name);
-if (cGrade) cGrade.value = "bright-lift";
+if (cGrade) cGrade.value = "clean-natural";
 
 function getCssPreviewFilter(gradeId, liftPct) {
   const b = 1 + liftPct / 100;
