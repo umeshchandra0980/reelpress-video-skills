@@ -40,5 +40,10 @@ Optional flags/env vars:
   node D:\reelpress-repo\scripts\worker.mjs --dry-run --input in.mp4 --out out.mp4 --grade bright-lift --lift 18 --aspect 9:16 --fps 30
   ```
 
-## 4. Upgrading to Path B Later (Fully Automatic 24/7)
-Because `scripts/worker.mjs` has zero npm dependencies and uses environment variables, moving off your PC later only requires packaging it inside a small **Docker container (Node + FFmpeg + Chrome)** on **Cloud Run / Railway / Hetzner VPS** (~\$6–\$15/mo) and pointing `SUPABASE_URL` + `SUPABASE_SERVICE_ROLE_KEY` at the exact same database. Optionally swap Storage to **Cloudflare R2** once free egress matters.
+## 4. Upgrading to Path B Later (Fully Automatic 24/7 Docker Worker)
+This repo includes a ready-to-build [`Dockerfile`](./Dockerfile) (Node 22 + FFmpeg + Python 3 + Pillow + `faster-whisper` + Linux fonts) that runs the exact same `scripts/worker.mjs` router (`montage` → `auto-plan.mjs` + `hero-montage.mjs`, `captions` → `auto-edit.mjs --captions`, `grade` → safe FFmpeg grade + `-14 LUFS`):
+```bash
+docker build -t reelpress-worker .
+docker run -e SUPABASE_URL=https://ugemafehjnrhgnduaxpu.supabase.co -e WORKER_TOKEN=YOUR_TOKEN reelpress-worker
+```
+Deploy that image to **Railway**, **Fly.io**, **Cloud Run**, or a **Hetzner VPS** (~\$6–\$15/mo) so your PC can turn off. Swap Storage to **Cloudflare R2** once egress grows.

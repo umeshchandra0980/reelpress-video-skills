@@ -1,0 +1,10 @@
+.git
+.github
+.vercel
+.env
+.env.*
+docs
+node_modules
+work
+external-skills
+*.log

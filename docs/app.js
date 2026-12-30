@@ -513,6 +513,11 @@ async function checkJobStatus(jobId, startPoll = false) {
   }
 }
 
+document.getElementById("j-mode")?.addEventListener("change", (ev) => {
+  const wrap = document.getElementById("j-title-wrap");
+  if (wrap) wrap.style.display = ev.target.value === "montage" ? "" : "none";
+});
+
 document.getElementById("track-btn")?.addEventListener("click", () => {
   checkJobStatus(document.getElementById("track-id")?.value, true);
 });
@@ -529,7 +534,11 @@ jobForm?.addEventListener("submit", async (e) => {
   const email = (document.getElementById("j-email").value || "").trim().toLowerCase();
   const footageUrl = (document.getElementById("j-url").value || "").trim();
   const language = document.getElementById("j-lang").value;
-  const notes = (document.getElementById("j-notes").value || "").trim();
+  const rawNotes = (document.getElementById("j-notes").value || "").trim();
+  const editMode = document.getElementById("j-mode")?.value || "montage";
+  const slamTitle = (document.getElementById("j-title")?.value || "").trim().replace(/[\[\]]/g, "");
+  const directives = [`[MODE:${editMode}]`, ...(editMode === "montage" && slamTitle ? [`[TITLE:${slamTitle}]`] : [])].join(" ");
+  const notes = `${directives} ${rawNotes}`.trim().slice(0, 500);
   const wantsUpload = Boolean(document.getElementById("j-upload-toggle")?.checked && selectedFile);
   const { s, c, g, ref, lift, aspect, fps } = getSelectedCustomizer();
 

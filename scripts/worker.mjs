@@ -132,6 +132,31 @@ function probeDuration(filePath) {
   return Number.isFinite(d) ? d : 0;
 }
 
+const GRADE_TO_PRESET = {
+  'doomsday-emerald': 'doomsday-emerald',
+  'vision3-500t': 'doomsday-emerald',
+  'golden-hour': 'cosmic-gold',
+  'portra-400': 'cosmic-gold',
+  'silver-noir': 'noir-vigilante',
+  'bw-archive': 'noir-vigilante',
+  'high-contrast': 'velocity-action',
+};
+
+function parseJobDirectives(job) {
+  const notes = String(job.notes || '');
+  const modeMatch = notes.match(/\[MODE:(montage|captions|grade)\]/i);
+  const titleMatch = notes.match(/\[TITLE:([^\]]{1,24})\]/i);
+  let mode = modeMatch ? modeMatch[1].toLowerCase() : 'grade';
+  if (!modeMatch && (/\[FAN EDIT/i.test(notes) || job.style_id === 'hype-tech-spot' || job.style_id === 'workout-energy')) {
+    mode = 'montage';
+  } else if (!modeMatch && (job.style_id === 'kinetic-doc' || job.style_id === 'founder-log' || job.style_id === 'podcast-cut')) {
+    mode = 'captions';
+  }
+  const title = titleMatch ? titleMatch[1].trim() : '';
+  const preset = GRADE_TO_PRESET[job.grade_id] || 'doomsday-emerald';
+  return { mode, title, preset };
+}
+
 function renderVideo(inputPath, outputPath, job) {
   if (process.env.RENDER_CMD) {
     const jobJsonPath = `${outputPath}.job.json`;
@@ -142,6 +167,34 @@ function renderVideo(inputPath, outputPath, job) {
       env: { ...process.env, RP_INPUT: inputPath, RP_OUTPUT: outputPath, RP_JOB_JSON: jobJsonPath },
     });
     if (r.status !== 0) throw new Error(`Custom RENDER_CMD exited with ${r.status}`);
+    return;
+  }
+
+  const { mode, title, preset } = parseJobDirectives(job);
+  const aspectArg = String(job.aspect || '').includes('16:9') ? '16:9' : String(job.aspect || '').includes('1:1') ? '1:1' : '9:16';
+  const fpsArg = String(job.fps || '30').includes('60') ? '60' : '30';
+
+  if (mode === 'montage') {
+    const planFile = `${outputPath}.plan.json`;
+    const pArgs = [resolve(__dirname, 'auto-plan.mjs'), '--input', inputPath, '--out', planFile, '--preset', preset, '--aspect', aspectArg, '--fps', fpsArg];
+    if (title) pArgs.push('--title', title);
+    const pr = spawnSync(process.execPath, pArgs, { stdio: 'inherit' });
+    if (pr.status !== 0) throw new Error(`auto-plan failed (${pr.status})`);
+    const mr = spawnSync(process.execPath, [resolve(__dirname, 'hero-montage.mjs'), '--plan', planFile, '--out', outputPath], { stdio: 'inherit' });
+    if (mr.status !== 0) throw new Error(`hero-montage failed (${mr.status})`);
+    rmSync(planFile, { force: true });
+    return;
+  }
+
+  if (mode === 'captions') {
+    const ar = spawnSync(process.execPath, [
+      resolve(__dirname, 'auto-edit.mjs'),
+      '--input', inputPath, '--out', outputPath,
+      '--grade', job.grade_id || 'clean-natural',
+      '--lift', String(job.lift_pct ?? 0),
+      '--aspect', aspectArg, '--fps', fpsArg, '--captions',
+    ], { stdio: 'inherit' });
+    if (ar.status !== 0) throw new Error(`auto-edit failed (${ar.status})`);
     return;
   }
 

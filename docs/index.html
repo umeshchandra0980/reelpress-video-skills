@@ -206,6 +206,20 @@
               </label>
               <div class="field-row">
                 <label class="field">
+                  <span>Edit Mode</span>
+                  <select id="j-mode">
+                    <option value="montage">Hero Fan-Edit Montage (Auto-Cut + Title Slam)</option>
+                    <option value="captions">Talking-Head Reel (Auto-Captions + Safe Frame)</option>
+                    <option value="grade">Clean Grade Only (-14 LUFS)</option>
+                  </select>
+                </label>
+                <label class="field" id="j-title-wrap">
+                  <span>Title Slam (Montage)</span>
+                  <input type="text" id="j-title" maxlength="20" placeholder="e.g. DOOMSDAY." />
+                </label>
+              </div>
+              <div class="field-row">
+                <label class="field">
                   <span>Language</span>
                   <select id="j-lang">
                     <option>English</option>
