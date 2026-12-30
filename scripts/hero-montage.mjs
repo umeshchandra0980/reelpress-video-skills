@@ -180,7 +180,7 @@ try {
     return Math.max(0, Number(plannedT));
   }
 
-  // 2. Build real trailer audio arc from plan.audio!
+  // 2. Build real trailer audio arc from plan.audio with exact peak-aligned timing & true silence gating!
   const aInputs = ['-i', videoOnly];
   const aParts = [];
   const aMix = [];
@@ -188,7 +188,8 @@ try {
   for (const ev of (plan.audio || [])) {
     const f = ev.file.startsWith('sfx:') ? join(SFX_DIR, ev.file.slice(4)) : resolve(ev.file);
     if (!existsSync(f)) { console.warn('[MONTAGE] missing audio:', f); continue; }
-    const atMs = Math.max(0, Math.round(snapToActual(Number(ev.at || 0)) * 1000));
+    const atSec = snapToActual(Number(ev.at || 0));
+    const atMs = Math.max(0, Math.round(atSec * 1000));
     const vol = Number(ev.vol ?? 0.8);
     const trims = [];
     if (ev.ss) trims.push(`atrim=start=${Number(ev.ss).toFixed(3)}`);
@@ -204,8 +205,13 @@ try {
     idx++;
   }
 
+  // Optional hard silence window (guarantees TRUE dead-silence drop even with reverb/tails!)
+  const silenceGate = (plan.silenceWindows || [])
+    .map((sw) => `volume=enable='between(t\\,${snapToActual(sw.start).toFixed(3)}\\,${snapToActual(sw.end).toFixed(3)})':volume=0`)
+    .join(',');
+
   const audioFilter = aMix.length
-    ? `${aParts.join(';')};${aMix.join('')}amix=inputs=${aMix.length}:duration=longest:normalize=0,atrim=0:${totalDur.toFixed(3)},loudnorm=I=-14:TP=-1.0:LRA=11[aout]`
+    ? `${aParts.join(';')};${aMix.join('')}amix=inputs=${aMix.length}:duration=longest:normalize=0,atrim=0:${totalDur.toFixed(3)}${silenceGate ? `,${silenceGate}` : ''},loudnorm=I=-14:TP=-1.0:LRA=11[aout]`
     : `anullsrc=r=48000:cl=stereo,atrim=0:${totalDur.toFixed(3)}[aout]`;
 
   const rf = spawnSync(FFMPEG, [

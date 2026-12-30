@@ -139,7 +139,6 @@ openPool.forEach((sg, i) => {
   t += dur;
 });
 
-const riserAt = Math.max(0.4, Number((t - 1.35).toFixed(2)));
 const silenceDur = 0.35;
 shots.push({ label: 'Silence cut', type: 'black', dur: silenceDur });
 const dropAt = Number((t + silenceDur).toFixed(2));
@@ -223,25 +222,41 @@ shots.push({
   fadeOut: 0.95,
 });
 
-// Build verified CC0 SFX arc (+ optional local --bgm track)
+// Peak-aligned CC0 SFX offsets (measured from real waveforms — eliminates 0.56s late booms!)
+//   cc0-deep-boom.wav: peak @ 0.56s -> trim ss=0.50 so explosion lands on the EXACT cut frame!
+//   cc0-riser-short.wav: peak @ 2.06s -> end cleanly right at silenceStart!
+//   cc0-whoosh-reverse.wav: peak @ 0.46s -> start 0.46s before the cut!
+//   cc0-dark-sting.wav: peak @ 2.20s -> trim ss=1.90 for instant impact on title slam!
+const silenceStart = Number((dropAt - silenceDur).toFixed(2));
+const riserDur = Math.min(2.06, Math.max(0.6, silenceStart - 0.3));
+const riserAt = Math.max(0, Number((silenceStart - riserDur).toFixed(2)));
 const audio = [
-  { file: 'sfx:cc0-dark-sting.wav', at: 0.0, vol: 0.42 },
-  { file: 'sfx:cc0-riser-short.wav', at: riserAt, vol: 0.60 },
-  { file: 'sfx:cc0-whoosh-reverse.wav', at: Math.max(0.2, Number((dropAt - 1.0).toFixed(2))), vol: 0.44 },
-  { file: 'sfx:cc0-deep-boom.wav', at: dropAt, vol: 0.96 },
-  ...actionAudioHits.slice(1).map((ht, i) => ({ file: 'sfx:cc0-deep-boom.wav', at: ht, vol: i % 2 === 0 ? 0.56 : 0.46 })),
-  { file: 'sfx:cc0-deep-boom.wav', at: titleAt, vol: 0.95 },
-  { file: 'sfx:cc0-dark-sting.wav', at: Number((titleAt + 0.08).toFixed(2)), vol: 0.52 },
+  { file: 'sfx:cc0-dark-sting.wav', at: 0.0, dur: Math.min(2.6, silenceStart), vol: 0.38, fadeOut: 0.15 },
+  { file: 'sfx:cc0-riser-short.wav', at: riserAt, ss: Math.max(0, Number((2.06 - riserDur).toFixed(2))), dur: riserDur, vol: 0.65, fadeOut: 0.04 },
+  { file: 'sfx:cc0-deep-boom.wav', at: dropAt, ss: 0.50, dur: 1.95, vol: 1.00, fadeIn: 0.01 },
+  ...actionAudioHits.slice(1).map((ht, i) => ({
+    file: 'sfx:cc0-deep-boom.wav',
+    at: ht,
+    ss: 0.50,
+    dur: 1.15,
+    vol: i % 2 === 0 ? 0.68 : 0.55,
+    fadeIn: 0.01,
+    fadeOut: 0.15,
+  })),
+  { file: 'sfx:cc0-whoosh-reverse.wav', at: Math.max(0, Number((titleAt - 0.46).toFixed(2))), dur: 0.48, vol: 0.52 },
+  { file: 'sfx:cc0-deep-boom.wav', at: titleAt, ss: 0.50, dur: 1.95, vol: 1.05, fadeIn: 0.01 },
+  { file: 'sfx:cc0-dark-sting.wav', at: titleAt, ss: 1.85, dur: 0.84, vol: 0.62, fadeOut: 0.25 },
 ];
 
 if (bgmPath && existsSync(bgmPath)) {
   audio.unshift(
-    { file: resolve(bgmPath).replace(/\\/g, '/'), at: 0.0, dur: Number((dropAt - silenceDur).toFixed(2)), vol: 0.52, lowpass: 1500, fadeIn: 0.25, fadeOut: 0.20 },
-    { file: resolve(bgmPath).replace(/\\/g, '/'), at: dropAt, ss: bgmDropSs, dur: Number((titleAt - dropAt).toFixed(2)), vol: 0.85, fadeIn: 0.05, fadeOut: 0.35 }
+    { file: resolve(bgmPath).replace(/\\/g, '/'), at: 0.0, dur: silenceStart, vol: 0.48, lowpass: 1400, fadeIn: 0.20, fadeOut: 0.08 },
+    { file: resolve(bgmPath).replace(/\\/g, '/'), at: dropAt, ss: bgmDropSs, dur: Math.max(0.5, Number((titleAt - dropAt).toFixed(2))), vol: 0.78, fadeIn: 0.02, fadeOut: 0.15 }
   );
 }
 
-const plan = { preset, width: W, height: H, fps, scope: W > H, shots, audio };
+const silenceWindows = [{ start: silenceStart, end: dropAt }];
+const plan = { preset, width: W, height: H, fps, scope: W > H, silenceWindows, shots, audio };
 const outParent = resolve(outPath, '..');
 if (!existsSync(outParent)) mkdirSync(outParent, { recursive: true });
 writeFileSync(outPath, JSON.stringify(plan, null, 2), 'utf8');
