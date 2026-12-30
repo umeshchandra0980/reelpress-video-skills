@@ -15,7 +15,14 @@ Replicates the **core repeatable layers** of high-impact superhero / trailer fan
 | `noir-vigilante` | High-contrast monochrome silver, 35mm grain, heavy impact drops | Yes (`2.39:1`) |
 | `velocity-action` | Punchy red/blue separation, tight aggressive decaying shakes + micro-flashes | No (full-frame) |
 
-## Quick Usage
+## Multi-Shot Trailer Montage (`hero-montage.mjs`) — **Use This for Real Fan Edits!**
+For actual trailer/fan edits (multiple distinct scenes, speed ramps, silence drop, driving music + SFX, and bold title slam), use **`scripts/hero-montage.mjs`** with a JSON shot plan instead of running a filter over one linear clip:
+```powershell
+node scripts/hero-montage.mjs --plan montage-plan.json --out final.mp4 --qa
+```
+Each shot supports `file`, `start`, `dur`, `speed` (real speed ramp/slomo), `zoom`, `shake`, `shakeAmp`, `flash`, `flashPeak`, `fadeIn`, plus `{ "type": "black", "dur": 0.35 }` silence drops and `{ "type": "title", "title": "DOOMSDAY.", "subtitle": "...", "accent": "#1DB954" }` PIL-rendered title slams.
+
+## Quick Single-Clip Pass (`hero-fan-edit.mjs`)
 ```powershell
 # 16:9 widescreen Doomsday Emerald edit with scope bars, CC0 SFX, and 2x2 QA strip
 node scripts/hero-fan-edit.mjs --input raw.mp4 --out out-doom.mp4 --preset doomsday-emerald --sfx --qa
