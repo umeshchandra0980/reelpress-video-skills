@@ -1,0 +1,70 @@
+{
+  "pack": "ReelPress Hero Fan-Edit Presets",
+  "version": "1.0.0",
+  "presets": {
+    "doomsday-emerald": {
+      "name": "Doomsday Emerald",
+      "vibe": "Dark Latverian emerald shadows, metallic cold highlights, slow-burn tension → sub-boom drops",
+      "cc": "colorbalance=rs=-0.045:gs=0.034:bs=-0.018:rm=-0.02:gm=0.018:bm=-0.008:rh=-0.015:gh=0.028:bh=-0.005,curves=all='0/0.0 0.25/0.21 0.78/0.83 1/0.99',eq=contrast=1.08:saturation=0.88",
+      "grain": 4,
+      "vignette": "PI/6.2",
+      "shakeAmp": 18,
+      "shakeDecay": 14,
+      "shakeDuration": 0.28,
+      "flashPeak": 0.19,
+      "flashDuration": 0.10,
+      "introSfx": "cc0-dark-sting.wav",
+      "riserSfx": "cc0-riser-short.wav",
+      "hitSfx": "cc0-deep-boom.wav",
+      "scopeBarsDefault": true
+    },
+    "cosmic-gold": {
+      "name": "Cosmic Gold",
+      "vibe": "Warm amber-gold highlights, deep teal shadows, sweeping swells and clean impact hits",
+      "cc": "colorbalance=rs=-0.045:gs=-0.010:bs=0.045:rm=0.015:gm=0.005:bm=-0.02:rh=0.055:gh=0.026:bh=-0.038,curves=all='0/0.0 0.25/0.22 0.78/0.84 1/1.0',eq=contrast=1.06:saturation=1.04",
+      "grain": 3,
+      "vignette": "PI/7.0",
+      "shakeAmp": 14,
+      "shakeDecay": 16,
+      "shakeDuration": 0.24,
+      "flashPeak": 0.16,
+      "flashDuration": 0.09,
+      "introSfx": "cc0-swell-short.wav",
+      "riserSfx": "cc0-riser-short.wav",
+      "hitSfx": "cc0-deep-boom.wav",
+      "scopeBarsDefault": true
+    },
+    "noir-vigilante": {
+      "name": "Noir Vigilante",
+      "vibe": "High-contrast monochrome silver, fine 35mm grain, hard silence-to-impact pacing",
+      "cc": "hue=s=0,curves=all='0/0.0 0.26/0.19 0.74/0.86 1/0.99',eq=contrast=1.10",
+      "grain": 7,
+      "vignette": "PI/5.8",
+      "shakeAmp": 20,
+      "shakeDecay": 15,
+      "shakeDuration": 0.26,
+      "flashPeak": 0.22,
+      "flashDuration": 0.09,
+      "introSfx": "cc0-dark-sting.wav",
+      "riserSfx": "cc0-whoosh-reverse.wav",
+      "hitSfx": "cc0-deep-boom.wav",
+      "scopeBarsDefault": true
+    },
+    "velocity-action": {
+      "name": "Velocity Action",
+      "vibe": "Punchy high-contrast red/blue separation, tight decaying impact shakes, aggressive beat energy",
+      "cc": "colorbalance=rs=-0.025:gs=-0.015:bs=0.032:rh=0.042:gh=0.005:bh=-0.020,curves=all='0/0.0 0.24/0.19 0.76/0.84 1/1.0',eq=contrast=1.11:saturation=1.12",
+      "grain": 3,
+      "vignette": "PI/7.2",
+      "shakeAmp": 26,
+      "shakeDecay": 18,
+      "shakeDuration": 0.24,
+      "flashPeak": 0.24,
+      "flashDuration": 0.08,
+      "introSfx": "cc0-whoosh-reverse.wav",
+      "riserSfx": "cc0-riser-short.wav",
+      "hitSfx": "cc0-deep-boom.wav",
+      "scopeBarsDefault": false
+    }
+  }
+}
