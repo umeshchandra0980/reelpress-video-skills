@@ -288,8 +288,11 @@ const lpGradeName = document.getElementById("lp-grade-name");
 const creditsBadge = document.getElementById("credits-badge");
 
 const FREE_BETA_LIMIT = 5;
+const MAX_UPLOAD_BYTES = 45 * 1024 * 1024;
 let previewGraded = true;
 let selectedFileName = "";
+let selectedFile = null;
+let pollTimer = null;
 
 function populateSelect(el, list, labelFn) {
   if (!el) return;
@@ -358,14 +361,15 @@ function updateCustomizer() {
 jFile?.addEventListener("change", () => {
   const f = jFile.files?.[0];
   if (!f) return;
+  selectedFile = f;
   selectedFileName = f.name;
   if (lpVideo) {
     lpVideo.src = URL.createObjectURL(f);
     lpWrap.hidden = false;
-    lpMeta.textContent = `${f.name} · ${(f.size / (1024 * 1024)).toFixed(1)} MB (local only)`;
+    lpMeta.textContent = `${f.name} · ${(f.size / (1024 * 1024)).toFixed(1)} MB (local preview)`;
   }
   updateCustomizer();
-  showToast("Loaded local preview — zero upload");
+  showToast("Loaded local preview");
 });
 lpToggle?.addEventListener("click", () => {
   previewGraded = !previewGraded;
@@ -411,17 +415,100 @@ function renderQueue() {
   qCount.textContent = String(jobs.length);
   updateCreditsUI();
   if (!jobs.length) {
-    queueList.innerHTML = `<div class="q-item"><p style="color:var(--muted)">No edits queued yet. Drop a video above (no login!) — preview grades live and copy the Antigravity brief.</p></div>`;
+    queueList.innerHTML = `<div class="q-item"><p style="color:var(--muted)">No edits queued yet. Drop a video above (no login!) — preview grades live, upload to queue, and track download status right here.</p></div>`;
     return;
   }
-  queueList.innerHTML = jobs.slice(0, 8).map((j) => `
-    <div class="q-item">
+  queueList.innerHTML = "";
+  jobs.slice(0, 8).forEach((j) => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "q-item q-item-btn";
+    btn.innerHTML = `
       <div class="q-top"><span>${esc(j.id)}</span><span>${esc(j.status)}</span></div>
       <div><strong>${esc(j.file_name || j.email)}</strong> · ${esc(j.language)}</div>
-      <div style="color:var(--muted);font-size:12px">${esc(j.style_id)} · ${esc(j.caption_id)} · ${esc(j.grade_id)}</div>
-    </div>
-  `).join("");
+      <div style="color:var(--muted);font-size:12px">${esc(j.style_id)} · ${esc(j.caption_id)} · ${esc(j.grade_id)}${j.raw_storage_path ? " · uploaded" : ""}</div>
+    `;
+    btn.addEventListener("click", () => {
+      const inp = document.getElementById("track-id");
+      if (inp) inp.value = j.id;
+      checkJobStatus(j.id, true);
+    });
+    queueList.appendChild(btn);
+  });
 }
+
+function uploadWithProgress(url, file, onProgress) {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open("PUT", url, true);
+    xhr.setRequestHeader("Content-Type", file.type || "video/mp4");
+    xhr.upload.onprogress = (ev) => {
+      if (ev.lengthComputable && onProgress) onProgress(Math.round((ev.loaded / ev.total) * 100));
+    };
+    xhr.onload = () => {
+      if (xhr.status >= 200 && xhr.status < 300) resolve();
+      else reject(new Error(`Upload failed (HTTP ${xhr.status})`));
+    };
+    xhr.onerror = () => reject(new Error("Network error while uploading video."));
+    xhr.send(file);
+  });
+}
+
+async function checkJobStatus(jobId, startPoll = false) {
+  const box = document.getElementById("track-result");
+  if (!box) return;
+  const id = String(jobId || "").trim();
+  if (!id) {
+    box.hidden = false;
+    box.textContent = "Enter a valid job ID (starts with rp_).";
+    return;
+  }
+  clearTimeout(pollTimer);
+  try {
+    const resp = await fetch(`/api/job-status?id=${encodeURIComponent(id)}`);
+    if (resp.status === 501) {
+      box.hidden = false;
+      box.innerHTML = `<span class="track-badge">local-only</span> Live tracking turns on after deploying to <strong>Vercel + Supabase</strong>.`;
+      return;
+    }
+    const data = await resp.json();
+    if (!resp.ok || !data.ok) {
+      box.hidden = false;
+      box.innerHTML = `<span class="track-badge failed">error</span> ${esc(data.error || "Could not load job.")}`;
+      return;
+    }
+    const j = data.job;
+    const badgeCls = j.status === "done" ? "done" : j.status === "failed" ? "failed" : j.status === "rendering" ? "rendering" : "";
+    let extra = "";
+    if (j.status === "done" && j.download_url) {
+      extra = `<div style="margin-top:8px"><a class="btn btn-accent btn-sm" href="${esc(j.download_url)}" target="_blank" rel="noopener">Download Finished MP4 ↓</a></div>`;
+    } else if (j.status === "failed" && j.error_message) {
+      extra = `<div style="color:#dc2626;margin-top:4px">${esc(j.error_message)}</div>`;
+    }
+    box.hidden = false;
+    box.innerHTML = `<span class="track-badge ${badgeCls}">${esc(j.status)}</span> <strong>${esc(j.id)}</strong><div style="margin-top:4px;color:var(--muted)">${esc(j.progress_note || "Waiting for worker…")}</div>${extra}`;
+
+    // Update cached job badge in local queue list
+    const jobs = loadJson(QUEUE_KEY, []);
+    const idx = jobs.findIndex((x) => x.id === j.id);
+    if (idx >= 0 && jobs[idx].status !== j.status) {
+      jobs[idx].status = j.status;
+      saveJson(QUEUE_KEY, jobs);
+      renderQueue();
+    }
+
+    if (startPoll && j.status !== "done" && j.status !== "failed") {
+      pollTimer = setTimeout(() => checkJobStatus(id, true), 5000);
+    }
+  } catch {
+    box.hidden = false;
+    box.innerHTML = `<span class="track-badge">offline</span> Could not reach <code>/api/job-status</code> (static GitHub Pages mode).`;
+  }
+}
+
+document.getElementById("track-btn")?.addEventListener("click", () => {
+  checkJobStatus(document.getElementById("track-id")?.value, true);
+});
 
 jobForm?.addEventListener("submit", async (e) => {
   e.preventDefault();
@@ -436,15 +523,70 @@ jobForm?.addEventListener("submit", async (e) => {
   const footageUrl = (document.getElementById("j-url").value || "").trim();
   const language = document.getElementById("j-lang").value;
   const notes = (document.getElementById("j-notes").value || "").trim();
-  const { s, c, g, ref } = getSelectedCustomizer();
+  const wantsUpload = Boolean(document.getElementById("j-upload-toggle")?.checked && selectedFile);
+  const { s, c, g, ref, lift, aspect, fps } = getSelectedCustomizer();
+
+  const submitBtn = document.getElementById("j-submit");
+  const progWrap = document.getElementById("upload-progress-wrap");
+  const progFill = document.getElementById("upload-progress-fill");
+  const progLabel = document.getElementById("upload-progress-label");
+
+  let rawStoragePath = "";
+  let reservedJobId = "";
+  let uploadNotice = "";
+
+  if (wantsUpload) {
+    if (selectedFile.size > MAX_UPLOAD_BYTES) {
+      jobStatus.className = "job-status err";
+      jobStatus.textContent = `File is ${(selectedFile.size / (1024 * 1024)).toFixed(1)} MB (max 45 MB). Trim the clip or paste a Drive link.`;
+      return;
+    }
+    try {
+      if (submitBtn) submitBtn.disabled = true;
+      jobStatus.className = "job-status";
+      jobStatus.textContent = "Preparing secure upload…";
+      const signResp = await fetch("/api/upload-url", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ fileName: selectedFile.name, sizeBytes: selectedFile.size }),
+      });
+      if (signResp.ok) {
+        const signData = await signResp.json();
+        reservedJobId = signData.jobId;
+        if (progWrap) progWrap.hidden = false;
+        await uploadWithProgress(signData.uploadUrl, selectedFile, (pct) => {
+          if (progFill) progFill.style.width = `${pct}%`;
+          if (progLabel) progLabel.textContent = `Uploading raw clip… ${pct}%`;
+        });
+        rawStoragePath = signData.objectPath;
+        if (progLabel) progLabel.textContent = "Upload complete ✓";
+      } else if (signResp.status === 501) {
+        uploadNotice = " (Cloud upload not configured on this host — saved local ticket only.)";
+      } else {
+        const errData = await signResp.json().catch(() => ({}));
+        throw new Error(errData.error || "Could not start upload.");
+      }
+    } catch (err) {
+      if (progWrap) progWrap.hidden = true;
+      if (submitBtn) submitBtn.disabled = false;
+      jobStatus.className = "job-status err";
+      jobStatus.textContent = String(err?.message || "Upload failed.");
+      return;
+    }
+  }
 
   const payload = {
+    jobId: reservedJobId || undefined,
     email,
     fileName: selectedFileName || "",
+    rawStoragePath,
     footageUrl,
     styleId: s.id,
     captionId: c.id,
     gradeId: g.id,
+    liftPct: lift,
+    aspect,
+    fps,
     referencePrompt: ref,
     language,
     tier: "free-preview",
@@ -461,6 +603,7 @@ jobForm?.addEventListener("submit", async (e) => {
     });
     if (resp.status === 409) {
       const data = await resp.json();
+      if (submitBtn) submitBtn.disabled = false;
       jobStatus.className = "job-status err";
       jobStatus.textContent = data.error || "Free beta limit reached.";
       return;
@@ -472,17 +615,23 @@ jobForm?.addEventListener("submit", async (e) => {
     }
   } catch {
     // Static GitHub Pages fallback
+  } finally {
+    if (submitBtn) submitBtn.disabled = false;
   }
 
   if (!ticket) {
     ticket = {
-      id: `rp_${Date.now().toString(36)}`,
+      id: reservedJobId || `rp_${Date.now().toString(36)}`,
       email: email || "family-guest@local",
       file_name: selectedFileName || null,
+      raw_storage_path: rawStoragePath || null,
       footage_url: footageUrl || null,
       style_id: s.id,
       caption_id: c.id,
       grade_id: g.id,
+      lift_pct: lift,
+      aspect,
+      fps,
       reference_prompt: ref || null,
       language,
       tier: "free-preview",
@@ -498,11 +647,15 @@ jobForm?.addEventListener("submit", async (e) => {
   saveJson(CREDITS_KEY, used + 1);
   renderQueue();
 
+  const trackInp = document.getElementById("track-id");
+  if (trackInp) trackInp.value = ticket.id;
+
   jobStatus.className = "job-status ok";
   jobStatus.textContent = viaApi
-    ? `Saved ${ticket.id} to server queue! (${FREE_BETA_LIMIT - used - 1} beta credits left.)`
-    : `Ticket ${ticket.id} created! Note: a static website cannot auto-render MP4s — copy the Antigravity brief above to render locally, or share your clip + JSON ticket so I render it on D:\\.`;
-  showToast("Edit queued (Family Beta)");
+    ? `Queued ${ticket.id}${rawStoragePath ? " with uploaded video" : ""}! Watch live status & download link in the panel → (${FREE_BETA_LIMIT - used - 1} credits left.)`
+    : `Ticket ${ticket.id} saved locally${uploadNotice || " — deploy on Vercel + Supabase + run scripts/worker.mjs to enable real upload & auto-return MP4."}`;
+  showToast(viaApi ? "Uploaded & queued!" : "Saved local beta ticket");
+  if (viaApi) checkJobStatus(ticket.id, true);
 });
 
 document.getElementById("q-export")?.addEventListener("click", () => {

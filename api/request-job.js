@@ -1,10 +1,12 @@
 /**
  * Vercel Serverless Function — POST /api/request-job
- * Family Beta Mode: No mandatory login, 5 free preview credits per browser/session
- * (change FREE_PREVIEW_LIMIT back to 1 before public paid launch!).
+ * Path A: Family Beta Mode (default FREE_PREVIEW_LIMIT=5; set to 1 in Vercel env before public launch).
+ * Accepts either a directly uploaded Supabase Storage path (rawStoragePath) or an optional footageUrl.
  */
-const FREE_PREVIEW_LIMIT = 5;
+const DEFAULT_LIMIT = Math.max(1, Number(process.env.FREE_PREVIEW_LIMIT || 5));
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const JOB_ID_RE = /^rp_[a-z0-9]{4,14}_[a-z0-9]{3,8}$/;
+const STORAGE_PATH_RE = /^jobs\/rp_[a-z0-9_]+\/[a-z0-9._-]{1,64}$/i;
 
 export default async function handler(req, res) {
   if (req.method === 'OPTIONS') {
@@ -25,10 +27,14 @@ export default async function handler(req, res) {
   const rawEmail = String(body?.email || '').trim().toLowerCase();
   const email = rawEmail && EMAIL_RE.test(rawEmail) ? rawEmail : 'family-guest@local';
   const footageUrl = String(body?.footageUrl || '').trim();
+  const rawStoragePath = String(body?.rawStoragePath || '').trim();
   const fileName = String(body?.fileName || '').trim().slice(0, 140);
   const styleId = String(body?.styleId || 'swiss-grid').trim().slice(0, 64);
   const captionId = String(body?.captionId || 'cap-chest-clean').trim().slice(0, 64);
   const gradeId = String(body?.gradeId || 'bright-lift').trim().slice(0, 64);
+  const liftPct = Math.max(0, Math.min(40, Math.round(Number(body?.liftPct ?? 18) || 0)));
+  const aspect = String(body?.aspect || '9:16 (1080×1920)').trim().slice(0, 40);
+  const fps = String(body?.fps || '30 fps').trim().slice(0, 20);
   const referencePrompt = String(body?.referencePrompt || '').trim().slice(0, 800);
   const language = String(body?.language || 'English').trim().slice(0, 40);
   const tier = body?.tier === 'paid' ? 'paid' : 'free-preview';
@@ -40,25 +46,38 @@ export default async function handler(req, res) {
   if (footageUrl && !/^https?:\/\//i.test(footageUrl)) {
     return res.status(400).json({ ok: false, error: 'Footage link must start with http:// or https://' });
   }
+  if (rawStoragePath && (rawStoragePath.includes('..') || !STORAGE_PATH_RE.test(rawStoragePath))) {
+    return res.status(400).json({ ok: false, error: 'Invalid uploaded file path.' });
+  }
+
+  const candidateId = String(body?.jobId || '').trim();
+  const id = JOB_ID_RE.test(candidateId)
+    ? candidateId
+    : `rp_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
 
   const job = {
-    id: `rp_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`,
+    id,
     email,
     file_name: fileName || null,
+    raw_storage_path: rawStoragePath || null,
     footage_url: footageUrl || null,
     style_id: styleId,
     caption_id: captionId,
     grade_id: gradeId,
+    lift_pct: liftPct,
+    aspect,
+    fps,
     reference_prompt: referencePrompt || null,
     language,
     tier,
     status: tier === 'free-preview' ? 'queued-family-beta' : 'awaiting-payment',
+    progress_note: rawStoragePath ? 'Raw clip uploaded — waiting for worker' : 'Queued — waiting for operator',
     notes: notes || null,
     created_at: new Date().toISOString(),
   };
 
-  const supaUrl = process.env.SUPABASE_URL;
-  const supaKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  const supaUrl = (process.env.SUPABASE_URL || '').replace(/\/+$/, '');
+  const supaKey = process.env.SUPABASE_SERVICE_ROLE_KEY || '';
   if (supaUrl && supaKey) {
     try {
       if (tier === 'free-preview' && email !== 'family-guest@local') {
@@ -68,11 +87,11 @@ export default async function handler(req, res) {
         );
         if (chk.ok) {
           const existing = await chk.json();
-          if (Array.isArray(existing) && existing.length >= FREE_PREVIEW_LIMIT) {
+          if (Array.isArray(existing) && existing.length >= DEFAULT_LIMIT) {
             return res.status(409).json({
               ok: false,
               code: 'FREE_LIMIT_REACHED',
-              error: `All ${FREE_PREVIEW_LIMIT} free beta previews have been used for ${email}.`,
+              error: `All ${DEFAULT_LIMIT} free beta previews have been used for ${email}.`,
             });
           }
         }
@@ -89,9 +108,9 @@ export default async function handler(req, res) {
         body: JSON.stringify(job),
       });
       if (!ins.ok) {
-        return res.status(502).json({ ok: false, error: 'Database insert failed. Check SUPABASE_URL schema.' });
+        return res.status(502).json({ ok: false, error: 'Database insert failed. Check supabase/schema.sql.' });
       }
-      return res.status(201).json({ ok: true, persisted: true, limit: FREE_PREVIEW_LIMIT, job });
+      return res.status(201).json({ ok: true, persisted: true, limit: DEFAULT_LIMIT, job });
     } catch {
       return res.status(502).json({ ok: false, error: 'Could not reach Supabase.' });
     }
@@ -100,8 +119,8 @@ export default async function handler(req, res) {
   return res.status(201).json({
     ok: true,
     persisted: false,
-    limit: FREE_PREVIEW_LIMIT,
-    note: 'Family Beta mode active. Connect Supabase on Vercel for shared multi-device queue storage.',
+    limit: DEFAULT_LIMIT,
+    note: 'Family Beta mode active. Connect Supabase on Vercel for shared upload + queue storage.',
     job,
   });
 }

@@ -1,42 +1,44 @@
-# Deploy ReelPress Option 1 on Vercel (5 Minutes, \$0/mo)
+# Deploy ReelPress Path A on Vercel + Supabase (\$0/mo)
 
-Option 1 keeps your server bill at **\$0/mo**:
-- **Vercel** serves the site (`docs/`) + `/api/request-job` serverless endpoint.
-- **Supabase (Free tier)** stores signup/request emails and enforces **1 free watermarked 720p preview per email**.
-- **You render** queued jobs locally on your own computer (`D:\`) until you reach 10+ paying users.
-- **Razorpay / Lemon Squeezy / Gumroad** handles paid unlocks (`₹299 / $5` single full `1080p` reel, `₹999 / $19` 5-reel pack).
+Path A gives you a **real working end-to-end flow** (raw video upload → queued job → your PC renders on `D:\` → finished MP4 downloadable from the website) for **\$0/mo**:
+- **Vercel** serves `docs/` + 3 serverless endpoints:
+  - `POST /api/upload-url` — mints a short-lived signed upload URL (bypasses Vercel's 4.5 MB body limit)
+  - `POST /api/request-job` — validates & queues the job in Postgres (quota via `FREE_PREVIEW_LIMIT`, default `5`)
+  - `GET /api/job-status?id=rp_...` — returns live status + a fresh 24-hour signed download URL when `done`
+- **Supabase (Free tier)** stores `render_jobs` + 2 **private** Storage buckets (`raw-uploads`, `rendered-outputs`).
+- **Your PC (`scripts/worker.mjs`)** polls the queue, grades/crops/normalizes audio (`-14 LUFS`) with FFmpeg on `D:\`, uploads the finished MP4 back, and marks the job `done`.
 
-## 1. Import on Vercel
+## 1. Setup Supabase (2 minutes)
+1. Create a free project at https://supabase.com
+2. Open **SQL Editor** and run the full contents of [`supabase/schema.sql`](./supabase/schema.sql) — this creates/upgrades `public.render_jobs`, enables RLS, and creates the two **private** buckets (`raw-uploads`, `rendered-outputs`).
+3. Grab **Project URL** and **`service_role` key** from **Settings → API**. (Never put `service_role` in browser code!)
+
+## 2. Deploy to Vercel (2 minutes)
 1. Go to https://vercel.com/new and import `umeshchandra0980/reelpress-video-skills`.
 2. Leave defaults (`vercel.json` sets `"outputDirectory": "docs"` automatically).
-3. Click **Deploy**.
+3. Add Environment Variables in **Vercel → Project Settings → Environment Variables**:
+   - `SUPABASE_URL`
+   - `SUPABASE_SERVICE_ROLE_KEY`
+   - Optional: `FREE_PREVIEW_LIMIT` (`5` for Family Beta, change to `1` before public launch)
+   - Optional: `MAX_UPLOAD_MB` (default `45`, matches Supabase Free 50 MB object limit)
+4. Click **Deploy**.
 
-## 2. Enable Real 1-Free-Preview Enforcement (Supabase Free Tier)
-Run this SQL in Supabase SQL Editor:
-```sql
-create table if not exists public.render_jobs (
-  id text primary key,
-  email text not null,
-  footage_url text,
-  style_id text not null,
-  caption_id text not null,
-  grade_id text not null,
-  language text default 'English',
-  tier text not null check (tier in ('free-preview', 'paid')),
-  status text not null,
-  notes text,
-  created_at timestamptz default now()
-);
-create unique index if not exists one_free_preview_per_email
-  on public.render_jobs (email)
-  where tier = 'free-preview';
+## 3. Run the Local Render Worker on Your PC (`D:\`)
+In PowerShell:
+```powershell
+$env:SUPABASE_URL = "https://YOUR-PROJECT.supabase.co"
+$env:SUPABASE_SERVICE_ROLE_KEY = "YOUR_SERVICE_ROLE_KEY"
+$env:WORKER_TMP_DIR = "D:\reelpress-worker-tmp"
+node D:\reelpress-repo\scripts\worker.mjs
 ```
-Then add two environment variables in **Vercel → Project Settings → Environment Variables**:
-- `SUPABASE_URL`
-- `SUPABASE_SERVICE_ROLE_KEY`
+Optional flags/env vars:
+- `--once` — process 1 queued job and exit
+- `FREE_PREVIEW_720P=1` — render lighter `720p` previews
+- `RENDER_CMD="..."` — plug in your own HyperFrames / Whisper pipeline (receives `RP_INPUT`, `RP_OUTPUT`, `RP_JOB_JSON`)
+- Test locally without Supabase:
+  ```powershell
+  node D:\reelpress-repo\scripts\worker.mjs --dry-run --input in.mp4 --out out.mp4 --grade bright-lift --lift 18 --aspect 9:16 --fps 30
+  ```
 
-## 3. Add Your Payment Link
-Replace `PAYMENT_LINK_URL` at the top of `docs/app.js` with your real Razorpay Payment Page, Lemon Squeezy, or Gumroad checkout link before sharing publicly.
-
-## Why NOT render MP4s inside Vercel Serverless?
-Vercel limits bundle size (~250 MB) and execution time (10–60s). Headless Chrome + FFmpeg + `faster-whisper` require **minutes of CPU** and >1 GB of binaries. Only move rendering to a cheap worker VPS (Hetzner/Railway/Cloud Run, ~\$6–\$15/mo) **after** real customers pay for the first 10 videos.
+## 4. Upgrading to Path B Later (Fully Automatic 24/7)
+Because `scripts/worker.mjs` has zero npm dependencies and uses environment variables, moving off your PC later only requires packaging it inside a small **Docker container (Node + FFmpeg + Chrome)** on **Cloud Run / Railway / Hetzner VPS** (~\$6–\$15/mo) and pointing `SUPABASE_URL` + `SUPABASE_SERVICE_ROLE_KEY` at the exact same database. Optionally swap Storage to **Cloudflare R2** once free egress matters.

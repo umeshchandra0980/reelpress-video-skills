@@ -173,9 +173,17 @@
 
             <form id="job-form" class="job-form">
               <label class="field">
-                <span>1. Pick Raw Video File (instant local preview — never uploaded)</span>
+                <span>1. Pick Raw Video File (preview stays local until you submit; up to 45 MB uploads directly on Vercel)</span>
                 <input type="file" id="j-file" accept="video/*" />
               </label>
+              <label class="upload-opt">
+                <input type="checkbox" id="j-upload-toggle" checked />
+                <span>Upload clip to render queue when I click Submit (returns live download link)</span>
+              </label>
+              <div id="upload-progress-wrap" class="upload-progress-wrap" hidden>
+                <div class="upload-progress-bar"><div id="upload-progress-fill" class="upload-progress-fill"></div></div>
+                <span id="upload-progress-label" class="fine-print">Uploading… 0%</span>
+              </div>
               <div id="live-preview-wrap" class="live-preview-wrap" hidden>
                 <div class="live-preview-head">
                   <span id="lp-meta">raw.mp4</span>
@@ -217,7 +225,7 @@
                 <span>Notes / What to ask AI</span>
                 <textarea id="j-notes" rows="2" placeholder="Highlight key point, brighten shadows gently, keep natural skin tone..."></textarea>
               </label>
-              <button type="submit" class="btn btn-accent btn-full" id="j-submit">Queue Edit (Uses 1 of 5 Beta Credits)</button>
+              <button type="submit" class="btn btn-accent btn-full" id="j-submit">Upload &amp; Queue Edit (5 Free Credits Left)</button>
               <div id="j-status" class="job-status" role="status"></div>
             </form>
           </div>
@@ -225,13 +233,21 @@
           <div class="queue-panel">
             <div class="queue-head">
               <div>
-                <p class="kicker" style="margin-bottom:4px">OPERATOR QUEUE (LOCAL D:\ RENDER)</p>
+                <p class="kicker" style="margin-bottom:4px">PATH A · UPLOAD → LOCAL D:\ WORKER → DOWNLOAD</p>
                 <h3>Incoming Jobs (<span id="q-count">0</span>)</h3>
               </div>
               <button type="button" class="btn btn-outline btn-sm" id="q-export">Export JSON</button>
             </div>
-            <p class="sub" style="font-size:13px;margin-bottom:16px">
-              When hosted on <strong>Vercel + Supabase</strong>, every submission hits <code>POST /api/request-job</code> with a unique Postgres index enforcing <code>1 free preview / email</code>. On static GitHub Pages, requests store locally in this browser for demo testing.
+            <div class="status-tracker">
+              <div class="mini-meta" style="margin-bottom:6px">TRACK &amp; DOWNLOAD FINISHED MP4</div>
+              <div class="tracker-row">
+                <input type="text" id="track-id" placeholder="Paste job ID (e.g. rp_...)" />
+                <button type="button" class="btn btn-dark btn-sm" id="track-btn">Check</button>
+              </div>
+              <div id="track-result" class="track-result" hidden></div>
+            </div>
+            <p class="sub" style="font-size:13px;margin-bottom:14px">
+              When hosted on <strong>Vercel + Supabase</strong>, raw clips upload directly via signed URL to private storage; your local <code>scripts/worker.mjs</code> renders on <code>D:\</code> and pushes back the finished MP4. On static GitHub Pages, tickets save locally in this browser.
             </p>
             <div id="queue-list" class="queue-list"></div>
           </div>

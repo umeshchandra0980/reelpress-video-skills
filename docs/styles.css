@@ -253,6 +253,21 @@ h2 {
 .job-status { margin-top: 12px; font-size: 13px; font-weight: 600; line-height: 1.45; }
 .job-status.ok { color: #15803d; }
 .job-status.err { color: #dc2626; }
+.upload-opt { display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--muted); margin: -6px 0 12px; cursor: pointer; }
+.upload-opt input { width: auto; accent-color: var(--accent); }
+.upload-progress-wrap { margin-bottom: 12px; }
+.upload-progress-bar { width: 100%; height: 6px; border-radius: 999px; background: var(--line); overflow: hidden; margin-bottom: 4px; }
+.upload-progress-fill { height: 100%; width: 0%; background: var(--accent); transition: width 0.15s linear; }
+.status-tracker { border: 1px solid var(--line); border-radius: 12px; padding: 12px; background: var(--bg); margin-bottom: 14px; }
+.tracker-row { display: flex; gap: 8px; }
+.tracker-row input { flex: 1; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; font-family: "JetBrains Mono", monospace; font-size: 12px; background: var(--surface); color: var(--ink); }
+.track-result { margin-top: 10px; padding: 10px 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); font-size: 12.5px; line-height: 1.5; }
+.track-badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-family: "JetBrains Mono", monospace; font-size: 10.5px; font-weight: 600; text-transform: uppercase; background: #fef3c7; color: #92400e; }
+.track-badge.done { background: #dcfce7; color: #166534; }
+.track-badge.failed { background: #fee2e2; color: #991b1b; }
+.track-badge.rendering { background: #dbeafe; color: #1e40af; }
+.q-item-btn { cursor: pointer; width: 100%; text-align: left; font: inherit; color: inherit; }
+.q-item-btn:hover { border-color: var(--accent); }
 .queue-panel {
   background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 26px;
 }
