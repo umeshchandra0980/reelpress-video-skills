@@ -24,6 +24,9 @@ const GRADES = JSON.parse(readFileSync(GRADES_FILE, 'utf8')).presets || [];
 
 const SUPA_URL = (process.env.SUPABASE_URL || '').replace(/\/+$/, '');
 const SUPA_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || '';
+const WORKER_TOKEN = process.env.WORKER_TOKEN || '';
+const EDGE_API = process.env.SUPABASE_EDGE_API_URL || (SUPA_URL ? `${SUPA_URL}/functions/v1/reelpress-api` : '');
+const USE_EDGE_WORKER = Boolean(WORKER_TOKEN && EDGE_API && !SUPA_KEY);
 const RAW_BUCKET = process.env.RAW_BUCKET || 'raw-uploads';
 const OUTPUT_BUCKET = process.env.OUTPUT_BUCKET || 'rendered-outputs';
 const POLL_MS = Math.max(2000, Number(process.env.POLL_MS || 10000));
@@ -43,6 +46,7 @@ const DRY_RUN = args.includes('--dry-run');
 function redact(msg) {
   let s = String(msg || '').slice(0, 400);
   if (SUPA_KEY) s = s.split(SUPA_KEY).join('[REDACTED]');
+  if (WORKER_TOKEN) s = s.split(WORKER_TOKEN).join('[REDACTED]');
   return s.replace(/(Bearer\s+)[A-Za-z0-9._-]+/gi, '$1[REDACTED]').replace(/fai_[A-Za-z0-9_-]+/g, '[REDACTED]');
 }
 
@@ -182,19 +186,47 @@ async function uploadOutput(jobId, filePath) {
   return objectPath;
 }
 
+async function edgeUpdateJob(id, fields) {
+  const r = await fetch(`${EDGE_API}/worker/update`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${WORKER_TOKEN}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ id, ...fields }),
+  });
+  if (!r.ok) throw new Error(`Worker update failed (${r.status})`);
+}
+
 async function processNextJob() {
-  const listResp = await fetch(
-    `${SUPA_URL}/rest/v1/render_jobs?status=in.(queued-family-beta,queued)&order=created_at.asc&limit=1`,
-    { headers: { apikey: SUPA_KEY, Authorization: `Bearer ${SUPA_KEY}` } }
-  );
-  if (!listResp.ok) throw new Error(`Queue poll failed (${listResp.status})`);
-  const rows = await listResp.json();
-  if (!Array.isArray(rows) || !rows.length) return false;
+  let job = null;
+  let rawDownloadUrl = null;
+  let outputPathRemoteTarget = null;
+  let outputUploadUrl = null;
 
-  const job = rows[0];
-  const claimed = await patchJob(job.id, { status: 'rendering', progress_note: 'Claimed by worker — downloading video...' }, job.status);
-  if (!Array.isArray(claimed) || !claimed.length) return false;
+  if (USE_EDGE_WORKER) {
+    const claimResp = await fetch(`${EDGE_API}/worker/claim`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${WORKER_TOKEN}` },
+    });
+    if (!claimResp.ok) throw new Error(`Edge claim failed (${claimResp.status})`);
+    const data = await claimResp.json();
+    if (!data?.job) return false;
+    job = data.job;
+    rawDownloadUrl = data.rawDownloadUrl || null;
+    outputPathRemoteTarget = data.outputPath || `jobs/${job.id}/final.mp4`;
+    outputUploadUrl = data.outputUploadUrl || null;
+  } else {
+    const listResp = await fetch(
+      `${SUPA_URL}/rest/v1/render_jobs?status=in.(queued-family-beta,queued)&order=created_at.asc&limit=1`,
+      { headers: { apikey: SUPA_KEY, Authorization: `Bearer ${SUPA_KEY}` } }
+    );
+    if (!listResp.ok) throw new Error(`Queue poll failed (${listResp.status})`);
+    const rows = await listResp.json();
+    if (!Array.isArray(rows) || !rows.length) return false;
+    job = rows[0];
+    const claimed = await patchJob(job.id, { status: 'rendering', progress_note: 'Claimed by worker — downloading video...' }, job.status);
+    if (!Array.isArray(claimed) || !claimed.length) return false;
+  }
 
+  const update = (fields) => USE_EDGE_WORKER ? edgeUpdateJob(job.id, fields) : patchJob(job.id, fields);
   const jobDir = join(WORK_ROOT, job.id);
   mkdirSync(jobDir, { recursive: true });
   const inputPath = join(jobDir, 'input.mp4');
@@ -202,22 +234,35 @@ async function processNextJob() {
 
   console.log(`[WORKER] Processing ${job.id} (${job.style_id} / ${job.grade_id} / ${job.aspect})`);
   try {
-    await downloadRaw(job, inputPath);
-    await patchJob(job.id, { progress_note: 'Color grading, framing & normalizing audio (-14 LUFS)...' });
+    if (USE_EDGE_WORKER && rawDownloadUrl) {
+      const rr = await fetch(rawDownloadUrl);
+      if (!rr.ok || !rr.body) throw new Error(`Signed raw download failed (${rr.status})`);
+      await pipeline(Readable.fromWeb(rr.body), createWriteStream(inputPath));
+    } else {
+      await downloadRaw(job, inputPath);
+    }
+    await update({ progress_note: 'Color grading, framing & normalizing audio (-14 LUFS)...' });
     renderVideo(inputPath, outputPath, job);
-    await patchJob(job.id, { progress_note: 'Uploading rendered MP4...' });
-    const outputPathRemote = await uploadOutput(job.id, outputPath);
-    await patchJob(job.id, {
+    await update({ progress_note: 'Uploading rendered MP4...' });
+    let finalRemotePath = outputPathRemoteTarget;
+    if (USE_EDGE_WORKER && outputUploadUrl) {
+      const buf = readFileSync(outputPath);
+      const ur = await fetch(outputUploadUrl, { method: 'PUT', headers: { 'Content-Type': 'video/mp4' }, body: buf });
+      if (!ur.ok) throw new Error(`Signed output upload failed (${ur.status})`);
+    } else {
+      finalRemotePath = await uploadOutput(job.id, outputPath);
+    }
+    await update({
       status: 'done',
-      output_storage_path: outputPathRemote,
+      output_storage_path: finalRemotePath,
       progress_note: 'Ready for download',
       error_message: null,
     });
-    console.log(`[WORKER] DONE ${job.id} -> ${outputPathRemote}`);
+    console.log(`[WORKER] DONE ${job.id} -> ${finalRemotePath}`);
   } catch (err) {
     const safeErr = redact(err?.message || err);
     console.error(`[WORKER] FAILED ${job.id}: ${safeErr}`);
-    await patchJob(job.id, { status: 'failed', progress_note: 'Render failed', error_message: safeErr }).catch(() => {});
+    await update({ status: 'failed', progress_note: 'Render failed', error_message: safeErr }).catch(() => {});
   } finally {
     rmSync(jobDir, { recursive: true, force: true });
   }
@@ -246,13 +291,13 @@ async function main() {
     return;
   }
 
-  if (!SUPA_URL || !SUPA_KEY) {
-    console.error('Missing SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY. See VERCEL_SETUP.md (or pass --dry-run for local test).');
+  if (!SUPA_URL || (!SUPA_KEY && !WORKER_TOKEN)) {
+    console.error('Missing SUPABASE_URL + (WORKER_TOKEN or SUPABASE_SERVICE_ROLE_KEY). See VERCEL_SETUP.md (or pass --dry-run).');
     process.exit(1);
   }
 
   mkdirSync(WORK_ROOT, { recursive: true });
-  console.log(`[WORKER] Polling ${SUPA_URL} every ${POLL_MS}ms (tmp=${WORK_ROOT}, 720p=${PREVIEW_720P})`);
+  console.log(`[WORKER] Polling ${USE_EDGE_WORKER ? EDGE_API : SUPA_URL} every ${POLL_MS}ms (mode=${USE_EDGE_WORKER ? 'edge-token' : 'service-role'}, tmp=${WORK_ROOT}, 720p=${PREVIEW_720P})`);
   do {
     try {
       const worked = await processNextJob();

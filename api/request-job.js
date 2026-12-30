@@ -78,6 +78,20 @@ export default async function handler(req, res) {
 
   const supaUrl = (process.env.SUPABASE_URL || '').replace(/\/+$/, '');
   const supaKey = process.env.SUPABASE_SERVICE_ROLE_KEY || '';
+  const edgeBase = process.env.SUPABASE_EDGE_API_URL || (supaUrl ? `${supaUrl}/functions/v1/reelpress-api` : '');
+  if (supaUrl && !supaKey && edgeBase) {
+    try {
+      const fwd = await fetch(`${edgeBase}/request-job`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body || {}),
+      });
+      const data = await fwd.json().catch(() => ({ ok: false, error: 'Upstream error.' }));
+      return res.status(fwd.status).json(data);
+    } catch {
+      return res.status(502).json({ ok: false, error: 'Could not reach queue service.' });
+    }
+  }
   if (supaUrl && supaKey) {
     try {
       if (tier === 'free-preview' && email !== 'family-guest@local') {

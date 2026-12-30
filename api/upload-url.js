@@ -40,12 +40,26 @@ export default async function handler(req, res) {
 
   const supaUrl = (process.env.SUPABASE_URL || '').replace(/\/+$/, '');
   const supaKey = process.env.SUPABASE_SERVICE_ROLE_KEY || '';
-  if (!supaUrl || !supaKey) {
+  const edgeBase = process.env.SUPABASE_EDGE_API_URL || (supaUrl ? `${supaUrl}/functions/v1/reelpress-api` : '');
+  if (!supaUrl) {
     return res.status(501).json({
       ok: false,
       code: 'CLOUD_NOT_CONFIGURED',
       error: 'Direct upload storage is not configured on this host yet.',
     });
+  }
+  if (!supaKey && edgeBase) {
+    try {
+      const fwd = await fetch(`${edgeBase}/upload-url`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body || {}),
+      });
+      const data = await fwd.json().catch(() => ({ ok: false, error: 'Upstream error.' }));
+      return res.status(fwd.status).json(data);
+    } catch {
+      return res.status(502).json({ ok: false, error: 'Could not reach upload service.' });
+    }
   }
 
   const safeName = sanitizeFileName(body?.fileName);
