@@ -142,7 +142,7 @@ const [w, h] = resolveTargetDims(info, aspectArg);
 const outFps = String(getArg('--fps', job.fps || (info.fps >= 50 ? '60' : '30'))).includes('60') ? 60 : 30;
 const inAspect = info.width / info.height;
 const outAspect = w / h;
-const isWideToVert = inAspect > outAspect * 1.25;
+const isWideToVert = h >= w && inAspect > outAspect * 1.25;
 const useScope = scopeOverride !== null ? scopeOverride : (preset.scopeBarsDefault && w > h);
 
 const outParent = resolve(outputPath, '..');
