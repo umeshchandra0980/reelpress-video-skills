@@ -9,6 +9,7 @@
  *   node scripts/reel.mjs --mode captions --input clip.mp4 --out out.mp4 [--grade clean-natural] [--aspect 9:16] [--qa]
  *   node scripts/reel.mjs --mode grade    --input clip.mp4 --out out.mp4 [--grade clean-natural] [--lift 0] [--aspect 9:16] [--qa]
  *   node scripts/reel.mjs --mode montage  --plan plan.json --out out.mp4 [--qa]
+ *   node scripts/reel.mjs --mode moments  --input long.mp4 --out-dir out_dir [--mood hype|emotional] [--top 6] [--clip-dur 18]
  */
 import { spawnSync } from 'node:child_process';
 import { existsSync, readdirSync, rmSync, statSync } from 'node:fs';
@@ -70,6 +71,17 @@ function runOrDie(scriptName, scriptArgs) {
 
 if (mode === 'check' || mode === 'doctor') {
   runCheck();
+  process.exit(0);
+}
+
+if (mode === 'moments') {
+  const inLong = resolve(getArg('--input', ''));
+  const dirOut = resolve(getArg('--out-dir', ''));
+  if (!inLong || !existsSync(inLong) || !dirOut) {
+    console.error('Usage: node scripts/reel.mjs --mode moments --input long.mp4 --out-dir <dir> [--mood hype|emotional] [--top 6] [--clip-dur 18]');
+    process.exit(1);
+  }
+  runOrDie('find-moments.mjs', ['--input', inLong, '--out-dir', dirOut, '--mood', getArg('--mood', 'hype'), '--top', getArg('--top', '6'), '--clip-dur', getArg('--clip-dur', '18')]);
   process.exit(0);
 }
 
