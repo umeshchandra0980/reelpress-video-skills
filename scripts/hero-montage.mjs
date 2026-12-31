@@ -17,6 +17,7 @@ import { fileURLToPath } from 'node:url';
 const __dirname = fileURLToPath(new URL('.', import.meta.url));
 const PRESETS = JSON.parse(readFileSync(resolve(__dirname, '../skills/hero-fan-edit/presets.json'), 'utf8')).presets;
 const SFX_DIR = resolve(__dirname, '../sfx');
+const REELS_SFX_DIR = process.env.REELS_SFX_DIR || 'D:/reel-skills/sfx-reels';
 
 const FFMPEG = process.env.FFMPEG_PATH || (existsSync('D:/tools/ffmpeg/ffmpeg-master-latest-win64-gpl/bin/ffmpeg.exe') ? 'D:/tools/ffmpeg/ffmpeg-master-latest-win64-gpl/bin/ffmpeg.exe' : 'ffmpeg');
 const FFPROBE = process.env.FFPROBE_PATH || (existsSync('D:/tools/ffmpeg/ffmpeg-master-latest-win64-gpl/bin/ffprobe.exe') ? 'D:/tools/ffmpeg/ffmpeg-master-latest-win64-gpl/bin/ffprobe.exe' : 'ffprobe');
@@ -115,11 +116,12 @@ try {
       const png = join(jobDir, `title_${i}.png`);
       renderTitlePng(png, s.title || 'DOOMSDAY', s.subtitle || '', s.accent || '#1DB954');
       const fadeOut = s.fadeOut ?? 0.9;
-      const vf = `scale=${W}:${H},zoompan=z='1.0+0.035*on/${Math.max(1, Math.round(dur * FPS))}':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=1:s=${W}x${H}:fps=${FPS},fade=t=in:st=0:d=0.14,fade=t=out:st=${Math.max(0.1, dur - fadeOut).toFixed(2)}:d=${fadeOut.toFixed(2)}${BAR_H > 0 ? `,drawbox=x=0:y=0:w=iw:h=${BAR_H}:color=black:t=fill,drawbox=x=0:y=ih-${BAR_H}:w=iw:h=${BAR_H}:color=black:t=fill` : ''},format=yuv420p`;
+      const frames = Math.max(1, Math.round(dur * FPS));
+      const vf = `scale=${W}:${H},zoompan=z='1.0+0.035*on/${frames}':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=1:s=${W}x${H}:fps=${FPS},fade=t=in:st=0:d=0.14,fade=t=out:st=${Math.max(0.1, dur - fadeOut).toFixed(2)}:d=${fadeOut.toFixed(2)}${BAR_H > 0 ? `,drawbox=x=0:y=0:w=iw:h=${BAR_H}:color=black:t=fill,drawbox=x=0:y=ih-${BAR_H}:w=iw:h=${BAR_H}:color=black:t=fill` : ''},format=yuv420p`;
       const r = spawnSync(FFMPEG, [
         '-y', '-hide_banner', '-loglevel', 'error',
-        '-loop', '1', '-t', dur.toFixed(3), '-i', png,
-        '-vf', vf, '-r', String(FPS),
+        '-loop', '1', '-i', png,
+        '-vf', vf, '-frames:v', String(frames), '-r', String(FPS),
         '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '18', '-pix_fmt', 'yuv420p', segOut,
       ], { encoding: 'utf8' });
       if (r.status !== 0) throw new Error(`Title segment failed: ${r.stderr}`);
@@ -142,15 +144,24 @@ try {
       const vig = preset.vignette ? `,vignette=${preset.vignette}` : '';
       const scope = BAR_H > 0 ? `,drawbox=x=0:y=0:w=iw:h=${BAR_H}:color=black:t=fill,drawbox=x=0:y=ih-${BAR_H}:w=iw:h=${BAR_H}:color=black:t=fill` : '';
       const fadeIn = s.fadeIn ? `,fade=t=in:st=0:d=${Number(s.fadeIn).toFixed(2)}` : '';
-      const zoom = s.zoom ? `,zoompan=z='1.0+${Number(s.zoom)}*on/${Math.max(1, Math.round(dur * FPS))}':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=1:s=${W}x${H}:fps=${FPS}` : '';
-      const vf = `setpts=${(1 / speed).toFixed(4)}*PTS,scale=${W}:${H}:force_original_aspect_ratio=increase,crop=${W}:${H}${zoom},${preset.cc}${vig}${grain}${flash}${shake}${scope}${fadeIn},format=yuv420p`;
-
-      const r = spawnSync(FFMPEG, [
-        '-y', '-hide_banner', '-loglevel', 'error',
-        '-ss', ss.toFixed(3), '-i', file, '-t', srcNeed.toFixed(3),
-        '-vf', vf, '-t', dur.toFixed(3), '-an', '-r', String(FPS),
-        '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '18', '-pix_fmt', 'yuv420p', segOut,
-      ], { encoding: 'utf8' });
+      const vp = spawnSync(FFPROBE, ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=width,height', '-of', 'csv=p=0', file], { encoding: 'utf8' });
+      const [srcW, srcH] = String(vp.stdout || '1920,1080').trim().split(',').map(Number);
+      const fitVert = H > W && srcW > 0 && srcH > 0 && (srcW / srcH) / (W / H) > 1.25;
+      const frames = Math.max(1, Math.round(dur * FPS));
+      const zoom = s.zoom ? `,zoompan=z='1.0+${Number(s.zoom)}*on/${frames}':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=1:s=${W}x${H}:fps=${FPS}` : '';
+      const ffClipArgs = ['-y', '-hide_banner', '-loglevel', 'error', '-ss', ss.toFixed(3), '-i', file, '-t', srcNeed.toFixed(3)];
+      if (fitVert) {
+        const fc = `[0:v]setpts=${(1 / speed).toFixed(4)}*PTS,split=2[bg][fg];`
+          + `[bg]scale=270:480:force_original_aspect_ratio=increase,crop=270:480,boxblur=10:2,scale=${W}:${H}:flags=bilinear,eq=brightness=-0.20:saturation=0.50[bg2];`
+          + `[fg]${preset.cc}${vig}${grain}${flash},scale=${W}:${H}:force_original_aspect_ratio=decrease[fg2];`
+          + `[bg2][fg2]overlay=(W-w)/2:(H-h)/2${shake}${fadeIn},format=yuv420p[vout]`;
+        ffClipArgs.push('-filter_complex', fc, '-map', '[vout]');
+      } else {
+        const vf = `setpts=${(1 / speed).toFixed(4)}*PTS,scale=${W}:${H}:force_original_aspect_ratio=increase,crop=${W}:${H}${zoom},${preset.cc}${vig}${grain}${flash}${shake}${scope}${fadeIn},format=yuv420p`;
+        ffClipArgs.push('-vf', vf);
+      }
+      ffClipArgs.push('-t', dur.toFixed(3), '-an', '-r', String(FPS), '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '18', '-pix_fmt', 'yuv420p', segOut);
+      const r = spawnSync(FFMPEG, ffClipArgs, { encoding: 'utf8' });
       if (r.status !== 0) throw new Error(`Shot ${i} (${s.label || s.file}) failed: ${r.stderr}`);
     }
 
@@ -186,8 +197,12 @@ try {
   const aMix = [];
   let idx = 1;
   for (const ev of (plan.audio || [])) {
-    const f = ev.file.startsWith('sfx:') ? join(SFX_DIR, ev.file.slice(4)) : resolve(ev.file);
-    if (!existsSync(f)) { console.warn('[MONTAGE] missing audio:', f); continue; }
+    const f = ev.file.startsWith('sfx:')
+      ? join(SFX_DIR, ev.file.slice(4))
+      : ev.file.startsWith('reels:')
+        ? join(REELS_SFX_DIR, ev.file.slice(6))
+        : resolve(ev.file);
+    if (!existsSync(f)) { console.warn('[MONTAGE] missing audio (skipped safely):', f); continue; }
     const atSec = snapToActual(Number(ev.at || 0));
     const atMs = Math.max(0, Math.round(atSec * 1000));
     const vol = Number(ev.vol ?? 0.8);

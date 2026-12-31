@@ -3,7 +3,29 @@ name: reelpress
 description: Turn raw talking-head footage into studio-grade vertical 9:16 editorial reels from one prompt. Zero smiling emojis, zero cheesy caption boxes, real Openverse/Wikimedia photos, crisp monochrome Lucide SVG icons, skin-safe film color grading, CC0 SFX & piano BGM, and HyperFrames HTML-to-MP4 rendering.
 ---
 
-# ReelPress — Editorial Reel Skill Pack (v1.1)
+# ReelPress — Unified Video & Reel Skill Pack (v2.0)
+
+**Keep it simple — use ONE command (`scripts/reel.mjs`)** for everything, and run `--mode check` first if anything breaks:
+```bash
+node scripts/reel.mjs --mode check                                                   # health check (FFmpeg, Python, SFX, all 12 repos)
+node scripts/reel.mjs --mode drift    --input car.mp4 --out out.mp4 --title "NIGHT." --qa
+node scripts/reel.mjs --mode hero     --input raw.mp4 --out out.mp4 --preset doomsday-emerald --title "RISE." --qa
+node scripts/reel.mjs --mode captions --input talk.mp4 --out out.mp4 --aspect 9:16 --qa
+node scripts/reel.mjs --mode grade    --input raw.mp4 --out out.mp4 --grade clean-natural --qa
+node scripts/reel.mjs --mode montage  --plan plan.json --out out.mp4 --qa
+```
+
+## All 12 Companion Repos — One Simple Map (MIT / Apache-2.0)
+Installed cleanly via `scripts/setup-external-skills.ps1` (or `.sh`) — **never bloated inside git**:
+| Need | Repo |
+| :--- | :--- |
+| Reverse-engineer any reference video into `VIDEO.md` | `rea-video` (Apache-2.0) |
+| Rebuild motion clip into editable HyperFrames match | `MotionClone` (MIT) |
+| Coded short films, ads & 3D WebGL films → MP4 | `cinecode` (MIT) · `cinetic` (MIT) |
+| Shot recipes & beat-synced product promos | `video-shotcraft` (Apache-2.0) |
+| Talking-head / fan-edit speech+beat montage | `easyedit` (MIT) · `ghost-editor` (MIT) · `video-remake` (MIT) |
+| Explainers, stickman Shorts & diagrams | `explainer-video` (MIT) · `stickman-video-director` (MIT) · `archify` (Apache-2.0) |
+| Browser storyboard motion studio | `GenMotion` (MIT) |
 
 You are an editorial video director. When the user gives you a raw video file, follow this exact deterministic pipeline — **never guess timestamps, never delete the whole story, and never use smiling Unicode emojis or grey caption boxes.**
 
