@@ -75,8 +75,11 @@ if (secRms.length < 4) {
 const mean = secRms.reduce((a, b) => a + b, 0) / secRms.length;
 const winSec = Math.min(clipDur, Math.max(4, Math.floor(secRms.length / 2)));
 const candidates = [];
+// Skip opening studio logos and end credits on long videos/movies (>= 3 min)
+const scanStart = secRms.length >= 180 ? 30 : 0;
+const scanEnd = secRms.length >= 180 ? Math.max(scanStart + winSec + 1, secRms.length - winSec - 60) : secRms.length - winSec;
 
-for (let s = 0; s <= secRms.length - winSec; s++) {
+for (let s = scanStart; s <= scanEnd; s++) {
   const slice = secRms.slice(s, s + winSec);
   const avg = slice.reduce((a, b) => a + b, 0) / slice.length;
   const peak = Math.max(...slice);
