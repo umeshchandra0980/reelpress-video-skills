@@ -46,6 +46,7 @@ const ACCENTS = {
   'cosmic-gold': '#F59E0B',
   'noir-vigilante': '#E5E7EB',
   'velocity-action': '#EF4444',
+  'midnight-drift': '#FF2E43',
 };
 
 function probe(file) {

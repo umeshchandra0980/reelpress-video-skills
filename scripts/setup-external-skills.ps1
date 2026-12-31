@@ -14,7 +14,9 @@ $repos = @(
   @{ Name = "video-remake";            License = "MIT";        Url = "https://github.com/openfilm/video-remake.git" },
   @{ Name = "easyedit";                License = "MIT";        Url = "https://github.com/blixvip/easyedit.git" },
   @{ Name = "GenMotion";               License = "MIT";        Url = "https://github.com/blixvip/GenMotion.git" },
-  @{ Name = "MotionClone";             License = "MIT";        Url = "https://github.com/blixvip/MotionClone.git" }
+  @{ Name = "MotionClone";             License = "MIT";        Url = "https://github.com/blixvip/MotionClone.git" },
+  @{ Name = "rea-video";               License = "Apache-2.0"; Url = "https://github.com/JuneYaooo/rea-video.git" },
+  @{ Name = "cinecode";                License = "MIT";        Url = "https://github.com/sarpstar/cinecode.git" }
 )
 
 foreach ($r in $repos) {

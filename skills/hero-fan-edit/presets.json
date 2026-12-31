@@ -65,6 +65,22 @@
       "riserSfx": "cc0-riser-short.wav",
       "hitSfx": "cc0-deep-boom.wav",
       "scopeBarsDefault": false
+    },
+    "midnight-drift": {
+      "name": "Midnight Drift (Cars / Bikes)",
+      "vibe": "Crisp cool asphalt shadows, neon brake-light crimson pop, glossy clearcoat contrast, tight phonk-ready shakes",
+      "cc": "colorbalance=rs=-0.04:gs=-0.01:bs=0.055:rm=0.01:gm=-0.005:bm=0.015:rh=0.06:gh=-0.01:bh=-0.025,curves=all='0/0.0 0.22/0.16 0.78/0.86 1/1.0',eq=contrast=1.13:saturation=1.14",
+      "grain": 3,
+      "vignette": "PI/6.4",
+      "shakeAmp": 22,
+      "shakeDecay": 18,
+      "shakeDuration": 0.22,
+      "flashPeak": 0.20,
+      "flashDuration": 0.07,
+      "introSfx": "cc0-whoosh-reverse.wav",
+      "riserSfx": "cc0-riser-short.wav",
+      "hitSfx": "cc0-deep-boom.wav",
+      "scopeBarsDefault": false
     }
   }
 }

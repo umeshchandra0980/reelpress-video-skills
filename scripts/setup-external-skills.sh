@@ -25,5 +25,7 @@ clone_one "video-remake"            "MIT"        "https://github.com/openfilm/vi
 clone_one "easyedit"                "MIT"        "https://github.com/blixvip/easyedit.git"
 clone_one "GenMotion"               "MIT"        "https://github.com/blixvip/GenMotion.git"
 clone_one "MotionClone"             "MIT"        "https://github.com/blixvip/MotionClone.git"
+clone_one "rea-video"               "Apache-2.0" "https://github.com/JuneYaooo/rea-video.git"
+clone_one "cinecode"                "MIT"        "https://github.com/sarpstar/cinecode.git"
 
 echo "Done. All MIT/Apache-2.0 companion skills are ready in $TARGET_DIR"

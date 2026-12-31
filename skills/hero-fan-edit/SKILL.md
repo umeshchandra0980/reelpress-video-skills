@@ -14,6 +14,7 @@ Replicates the **core repeatable layers** of high-impact superhero / trailer fan
 | `cosmic-gold` | Warm amber-gold glow, deep teal shadows, orchestral swells | Yes (`2.39:1`) |
 | `noir-vigilante` | High-contrast monochrome silver, 35mm grain, heavy impact drops | Yes (`2.39:1`) |
 | `velocity-action` | Punchy red/blue separation, tight aggressive decaying shakes + micro-flashes | No (full-frame) |
+| `midnight-drift` | Cars/bikes/night Reels: cool asphalt shadows, crimson brake-light pop, tight phonk-ready shakes | No (full-frame) |
 
 ## Multi-Shot Trailer Montage (`hero-montage.mjs`) — **Use This for Real Fan Edits!**
 For actual trailer/fan edits (multiple distinct scenes, speed ramps, silence drop, driving music + SFX, and bold title slam), use **`scripts/hero-montage.mjs`** with a JSON shot plan instead of running a filter over one linear clip:
