@@ -70,15 +70,29 @@ def draw_tracked(text, y, fnt, color, tracking=14):
     for ch, cw in zip(text, widths):
         d.text((x, y), ch, font=fnt, fill=color)
         x += cw + tracking
-f_main = load_font(int(H * 0.088), True)
-f_sub = load_font(int(H * 0.022), False)
+f_main = load_font(int(min(W, H) * 0.105), True)
+f_sub = load_font(int(min(W, H) * 0.025), False)
 title = ${JSON.stringify(title)}
 sub = ${JSON.stringify(subtitle)}
-draw_tracked(title, int(H * 0.42), f_main, (244, 248, 245), tracking=22)
-# Subtle accent rule under headline
-d.rectangle([W//2 - 44, int(H * 0.545), W//2 + 44, int(H * 0.545) + 4], fill=${JSON.stringify(accentHex)})
+trk_main = max(4, int(min(W, H) * 0.014))
+while f_main.size > 28:
+    tw = sum(d.textbbox((0,0), ch, font=f_main)[2] for ch in title) + trk_main * max(0, len(title) - 1)
+    if tw <= int(W * 0.84):
+        break
+    f_main = load_font(f_main.size - 6, True)
+    trk_main = max(3, int(trk_main * 0.9))
+draw_tracked(title, int(H * 0.43), f_main, (244, 248, 245), tracking=trk_main)
+rule_y = int(H * 0.43) + f_main.size + int(min(W, H) * 0.032)
+d.rectangle([W//2 - 44, rule_y, W//2 + 44, rule_y + 4], fill=${JSON.stringify(accentHex)})
 if sub:
-    draw_tracked(sub, int(H * 0.58), f_sub, (182, 200, 188), tracking=9)
+    trk_sub = max(2, int(min(W, H) * 0.006))
+    while f_sub.size > 14:
+        sw = sum(d.textbbox((0,0), ch, font=f_sub)[2] for ch in sub) + trk_sub * max(0, len(sub) - 1)
+        if sw <= int(W * 0.86):
+            break
+        f_sub = load_font(f_sub.size - 2, False)
+        trk_sub = max(1, trk_sub - 1)
+    draw_tracked(sub, rule_y + int(min(W, H) * 0.026), f_sub, (182, 200, 188), tracking=trk_sub)
 img.save(${JSON.stringify(outPng)})
 `;
   const script = join(jobDir, 'make_title.py');
@@ -247,7 +261,7 @@ try {
       const m = segMeta[i];
       const tMid = (m.start + Math.min(m.dur * 0.45, 0.55)).toFixed(2);
       const jpg = join(jobDir, `qa_${i}.jpg`);
-      spawnSync(FFMPEG, ['-y', '-hide_banner', '-loglevel', 'error', '-ss', tMid, '-i', outPath, '-frames:v', '1', '-vf', 'scale=480:270', jpg]);
+      spawnSync(FFMPEG, ['-y', '-hide_banner', '-loglevel', 'error', '-ss', tMid, '-i', outPath, '-frames:v', '1', '-vf', 'scale=480:270:force_original_aspect_ratio=decrease,pad=480:270:(ow-iw)/2:(oh-ih)/2:black', jpg]);
       if (existsSync(jpg)) qaThumbs.push({ jpg, label: `${String(i + 1).padStart(2, '0')} ${m.label} (${m.start.toFixed(1)}s)` });
     }
     const qaPath = outPath.replace(/\.mp4$/i, '-qa.jpg');
