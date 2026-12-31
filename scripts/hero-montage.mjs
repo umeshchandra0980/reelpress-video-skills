@@ -34,7 +34,7 @@ if (!planPath || !existsSync(planPath) || !outPath) {
   process.exit(1);
 }
 
-const plan = JSON.parse(readFileSync(planPath, 'utf8'));
+const plan = JSON.parse(readFileSync(planPath, 'utf8').replace(/^\uFEFF/, ''));
 const preset = PRESETS[plan.preset || 'doomsday-emerald'] || PRESETS['doomsday-emerald'];
 const W = Number(plan.width || 1920);
 const H = Number(plan.height || 1080);
